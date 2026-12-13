@@ -1,38 +1,38 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
-from app.core.config import get_settings
+from app.core.config import CORS_ALLOW_HEADERS, CORS_ALLOW_METHODS, get_settings, parse_allowed_origins
 from app.core.tracing import instrument_app
 from app.routes.admin import router as admin_router
 from app.routes.auth import router as auth_router
+from app.routes.expenses import router as expenses_router
 from app.routes.folders import router as folders_router
 from app.routes.notifications import router as notifications_router
-from app.routes.runs import UPLOAD_ROOT, router as runs_router
+from app.routes.runs import router as runs_router
+from app.routes.uploads import router as uploads_router
 from app.routes.ws_runs import router as ws_runs_router
 
 app = FastAPI(title="AX Platform")
 
 settings = get_settings()
-origins = [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
+origins = parse_allowed_origins(settings.allowed_origins)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=CORS_ALLOW_METHODS,
+    allow_headers=CORS_ALLOW_HEADERS,
 )
 
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(expenses_router)
 app.include_router(runs_router)
 app.include_router(folders_router)
 app.include_router(notifications_router)
 app.include_router(ws_runs_router)
-
-UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(UPLOAD_ROOT)), name="uploads")
+app.include_router(uploads_router)
 
 instrument_app(app)
 

@@ -165,7 +165,8 @@ export function Sidebar() {
       )}
 
       <div className={`flex flex-col gap-1 ${expanded ? "" : "items-center gap-2"}`}>
-        <RailButton iconName="forum" label="Chat" href="/chat" active={onChat} expanded={expanded} />
+        <RailButton iconName="receipt_long" label="Expenses" href="/" active={pathname === "/"} expanded={expanded} />
+        <RailButton iconName="forum" label="Legacy chat" href="/chat" active={onChat} expanded={expanded} />
         <RailButton iconName="folder" label="Folders" href="/folders" active={pathname === "/folders"} expanded={expanded} />
         <RailButton iconName="notifications" label="Notifications" href="/notifications" active={pathname === "/notifications"} badge={unreadCount} expanded={expanded} />
       </div>

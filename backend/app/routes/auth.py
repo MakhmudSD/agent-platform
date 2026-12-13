@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, is_demo_admin
 from app.core.security import SESSION_COOKIE_NAME, create_session_token, hash_password, verify_password
 from app.core.config import get_settings
 from app.db.models import User, UserRole
 from app.db.session import get_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
 
 
 class SignupRequest(BaseModel):
@@ -63,6 +66,10 @@ def signup(body: SignupRequest, response: Response, db: Session = Depends(get_db
 def login(body: LoginRequest, response: Response, db: Session = Depends(get_db)):
     user = db.query(User).filter_by(email=body.email).first()
     if user is None or not verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+    if is_demo_admin(user):
+        # Same generic message as a wrong password: don't confirm the account.
+        logger.warning("Blocked login to an admin account on the demo email domain")
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     _set_session_cookie(response, user)
     return _user_out(user)

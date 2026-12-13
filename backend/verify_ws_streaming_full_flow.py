@@ -19,10 +19,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 
 import httpx
 import websockets
+
+# Same value the demo accounts were seeded with (DEMO_ACCOUNT_PASSWORD).
+DEMO_PASSWORD = os.environ["DEMO_ACCOUNT_PASSWORD"]
 
 WS_URL = "ws://localhost:8000/ws/runs"
 API_BASE = "http://localhost:8000"
@@ -46,8 +50,8 @@ async def _drain_until_result(ws) -> tuple[list[dict], dict]:
 
 async def full_flow() -> tuple[list[dict], list[dict]]:
     all_events: list[dict] = []
-    requester_cookie = login_cookie_header("requester@acme-demo.com", "demo1234")
-    approver_cookie = login_cookie_header("approver@acme-demo.com", "demo1234")
+    requester_cookie = login_cookie_header("requester@acme-demo.com", DEMO_PASSWORD)
+    approver_cookie = login_cookie_header("approver@acme-demo.com", DEMO_PASSWORD)
 
     async with websockets.connect(WS_URL, additional_headers={"Cookie": requester_cookie}) as ws:
         await ws.send(json.dumps({

@@ -9,19 +9,22 @@ out of the box.
 """
 from sqlalchemy import text as sql_text
 
+from app.core.config import get_settings
 from app.core.security import hash_password
 from app.data.policy_docs.seed_docs import DOCS
 from app.db.models import Base, PolicyDoc, User, UserRole
 from app.db.session import SessionLocal, engine
 from app.services.embedding import embed_text
 
-# For demo login -- change these before this ever leaves a laptop.
+# Shared password comes from DEMO_ACCOUNT_PASSWORD (never hardcoded). No demo
+# admin: admins are provisioned out-of-band on a non-demo email, and demo-domain
+# admin accounts are refused at login anyway (core.deps.is_demo_admin).
 DEMO_ACCOUNTS = [
-    {"email": "requester@acme-demo.com", "name": "Alice", "password": "demo1234", "role": UserRole.REQUESTER},
-    {"email": "approver@acme-demo.com", "name": "Bob", "password": "demo1234", "role": UserRole.APPROVER},
-    {"email": "reviewer@acme-demo.com", "name": "Carol", "password": "demo1234", "role": UserRole.REVIEWER},
-    {"email": "admin@acme-demo.com", "name": "Admin", "password": "demo1234", "role": UserRole.ADMIN},
+    {"email": "requester@acme-demo.com", "name": "Alice", "role": UserRole.REQUESTER},
+    {"email": "approver@acme-demo.com", "name": "Bob", "role": UserRole.APPROVER},
+    {"email": "reviewer@acme-demo.com", "name": "Carol", "role": UserRole.REVIEWER},
 ]
+MIN_DEMO_PASSWORD_LENGTH = 12
 
 
 def _migrate_runs_user_id() -> None:
@@ -128,18 +131,33 @@ def _migrate_run_feedback_admin_reply() -> None:
 
 
 def _seed_demo_accounts(db) -> None:
+    password = get_settings().demo_account_password
+    if not password:
+        print("DEMO_ACCOUNT_PASSWORD is not set; skipping demo accounts.")
+        return
+    if len(password) < MIN_DEMO_PASSWORD_LENGTH:
+        raise SystemExit(f"DEMO_ACCOUNT_PASSWORD must be at least {MIN_DEMO_PASSWORD_LENGTH} characters.")
+
+    password_hash = hash_password(password)
+    created = 0
     for account in DEMO_ACCOUNTS:
         if db.query(User).filter_by(email=account["email"]).first() is not None:
             continue
         db.add(User(
             email=account["email"], name=account["name"],
-            password_hash=hash_password(account["password"]), role=account["role"],
+            password_hash=password_hash, role=account["role"],
         ))
+        created += 1
     db.commit()
-    print(f"Demo accounts ready: {', '.join(a['email'] + ' / ' + a['password'] for a in DEMO_ACCOUNTS)}")
+    print(f"Demo accounts: {created} created, {len(DEMO_ACCOUNTS) - created} already existed.")
 
 
 def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Initialize the AX Platform database.")
+    parser.add_argument("--without-embeddings", action="store_true", help="Skip legacy policy index generation.")
+    args = parser.parse_args()
     # pgvector extension must exist before creating the vector column
     with engine.connect() as conn:
         conn.execute(sql_text("CREATE EXTENSION IF NOT EXISTS vector"))
@@ -156,6 +174,9 @@ def main():
     db = SessionLocal()
     try:
         _seed_demo_accounts(db)
+
+        if args.without_embeddings:
+            return
 
         existing = db.query(PolicyDoc).count()
         if existing > 0:

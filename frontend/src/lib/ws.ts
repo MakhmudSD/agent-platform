@@ -1,7 +1,6 @@
-import { Card } from "@/lib/api";
+import { api, API_ORIGIN, USE_API_PROXY, type Card } from "@/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const WS_URL = `${API_BASE.replace(/^http/, "ws")}/ws/runs`;
+const WS_URL = `${API_ORIGIN.replace(/^http/, "ws")}/ws/runs`;
 
 export type LiveEvent =
   | { type: "node_started"; node: string }
@@ -26,7 +25,7 @@ export type RunAction =
 // "client sends one action at a time" contract in routes/ws_runs.py --
 // actions are never sent concurrently, so a single socket is enough.
 export class RunSocket {
-  private ws: WebSocket;
+  private ws?: WebSocket;
   private queued: string[] = [];
   private intentionalClose = false;
   private onDisconnect?: () => void;
@@ -38,23 +37,28 @@ export class RunSocket {
   // "Working..." forever and no error surfaced.
   constructor(onEvent: (event: LiveEvent) => void, onDisconnect?: () => void) {
     this.onDisconnect = onDisconnect;
-    this.ws = new WebSocket(WS_URL);
-    this.ws.onopen = () => {
-      this.queued.forEach((msg) => this.ws.send(msg));
-      this.queued = [];
+    const open = (ticket?: string) => {
+      if (this.intentionalClose) return;
+      const socket = new WebSocket(WS_URL, ticket ? ["ax-run", ticket] : undefined);
+      this.ws = socket;
+      socket.onopen = () => {
+        this.queued.forEach((msg) => socket.send(msg));
+        this.queued = [];
+      };
+      socket.onmessage = (e) => onEvent(JSON.parse(e.data));
+      socket.onclose = socket.onerror = () => {
+        if (!this.intentionalClose) onDisconnect?.();
+      };
     };
-    this.ws.onmessage = (ev) => onEvent(JSON.parse(ev.data));
-    this.ws.onclose = () => {
+    if (USE_API_PROXY) api.getRunSocketTicket().then(({ ticket }) => open(ticket)).catch(() => {
       if (!this.intentionalClose) onDisconnect?.();
-    };
-    this.ws.onerror = () => {
-      if (!this.intentionalClose) onDisconnect?.();
-    };
+    });
+    else open();
   }
 
   send(action: RunAction) {
     const payload = JSON.stringify(action);
-    if (this.ws.readyState === WebSocket.OPEN) {
+    if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(payload);
     } else {
       this.queued.push(payload);
@@ -77,6 +81,6 @@ export class RunSocket {
     // messaging is the right call either way: whatever the cause, the
     // action truly did not go through.
     if (this.queued.length > 0) this.onDisconnect?.();
-    this.ws.close();
+    this.ws?.close();
   }
 }

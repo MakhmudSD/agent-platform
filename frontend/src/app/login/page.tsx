@@ -118,12 +118,12 @@ export default function LoginPage() {
 
         {mode === "signup" && (
           <p className="text-center text-[11px] text-text-tertiary mt-4">
-            New accounts start as Business Operators. Approver access is granted separately.
+            New accounts start as employees. Budget Owner and Finance access is assigned separately.
           </p>
         )}
 
         <p className="text-center text-[11px] text-text-tertiary mt-6">
-          Demo accounts: requester@acme-demo.com / approver@acme-demo.com / reviewer@acme-demo.com — password demo1234
+          Use the demo credentials supplied with your walkthrough.
         </p>
       </div>
     </div>

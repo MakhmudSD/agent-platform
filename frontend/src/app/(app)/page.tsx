@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { ExpenseWorkspace } from "@/components/expenses/ExpenseWorkspace";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, attachmentUrl, Card, Folder, PolicyCitationCard, PolicyRuleCard, ROLE_LABELS, RoutingDecision, TranscriptEntry } from "@/lib/api";
@@ -132,9 +133,14 @@ const PENDING_START = "__pending_start__";
 export default function Home() {
   return (
     <Suspense fallback={null}>
-      <HomeInner />
+      <WorkspaceEntry />
     </Suspense>
   );
+}
+
+function WorkspaceEntry() {
+  const params = useSearchParams();
+  return params.has("run") || params.has("draft") || params.get("legacy") === "1" ? <HomeInner /> : <ExpenseWorkspace />;
 }
 
 function HomeInner() {
@@ -273,7 +279,7 @@ function HomeInner() {
     if (!draft) return;
     draftConsumedRef.current = true;
     handleSend(draft);
-    router.replace("/");
+    router.replace("/?legacy=1");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDecider, searchParams, runId]);
 

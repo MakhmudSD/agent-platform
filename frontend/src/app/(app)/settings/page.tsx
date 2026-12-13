@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 const TYPE_LABELS: Record<NotificationType, { label: string; description: string }> = {
   needs_approval: { label: "Needs your approval", description: "A request was routed to the approver queue." },
   needs_review: { label: "Needs your review", description: "A request was routed to the specialist review queue." },
+  changes_requested: { label: "Changes requested", description: "The budget owner returned an expense for revision." },
   approved: { label: "Your request was approved", description: "A request you filed was approved." },
   rejected: { label: "Your request was sent back", description: "A request you filed was rejected." },
   feedback_reply: { label: "Admin replied to your feedback", description: "An admin responded to a thumbs up/down you left on a conversation." },
@@ -25,7 +26,7 @@ function typesForRole(role: string | undefined): NotificationType[] {
   if (role === "admin") return ["needs_approval", "needs_review", "approved", "rejected", "feedback_reply"];
   if (role === "approver") return ["needs_approval", "feedback_reply"];
   if (role === "reviewer") return ["needs_review", "feedback_reply"];
-  return ["approved", "rejected", "feedback_reply"];
+  return ["approved", "rejected", "changes_requested", "feedback_reply"];
 }
 
 // Scope per the PM/marketing consult: a single page, one section, toggles
