@@ -19,13 +19,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import traceback
+import uuid
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Response, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
 from app.core import events
-from app.core.deps import can_decide
-from app.core.security import SESSION_COOKIE_NAME, decode_session_token
+from app.core.config import get_settings, is_origin_allowed, parse_allowed_origins
+from app.core.deps import can_decide, get_current_user, is_demo_admin
+from app.core.security import SESSION_COOKIE_NAME, create_run_socket_ticket, decode_session_token
 from app.db.models import Run, User
 from app.db.session import SessionLocal
 from app.orchestrator import graph
@@ -113,27 +116,48 @@ async def _start_watched(ws: WebSocket, db, requester_name: str, message: str, u
     return result
 
 
+@router.post("/ws/runs/ticket")
+def issue_run_socket_ticket(response: Response, user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return {"ticket": create_run_socket_ticket(user.id)}
+
+
 def _authenticate(ws: WebSocket, db) -> User | None:
     """Same trust source as the REST routes (core.deps.get_current_user):
     the session cookie, decoded with the same secret. FastAPI's Depends()
     injection doesn't run for WebSocket handshakes, so this duplicates the
     decode step rather than reusing the dependency directly."""
-    token = ws.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        return None
-    payload = decode_session_token(token)
+    protocols = ws.scope.get("subprotocols", [])
+    if len(protocols) == 2 and protocols[0] == "ax-run":
+        payload = decode_session_token(protocols[1], purpose="run_socket")
+    else:
+        token = ws.cookies.get(SESSION_COOKIE_NAME)
+        payload = decode_session_token(token) if token else None
     if payload is None:
         return None
-    return db.get(User, payload["sub"])
+    user = db.get(User, payload["sub"])
+    if user is not None and is_demo_admin(user):
+        return None
+    return user
 
 
 def _owner_or_admin(run: Run, user: User) -> bool:
-    return run.user_id is None or run.user_id == user.id or user.role.value == "admin"
+    # Same rule as routes/runs.py's _require_owner_or_admin: an ownerless run
+    # (owner deleted) is NOT open to everyone, only to admin.
+    if user.role.value == "admin":
+        return True
+    return run.user_id is not None and run.user_id == user.id
 
 
 @router.websocket("/ws/runs")
 async def runs_ws(ws: WebSocket) -> None:
-    await ws.accept()
+    # Before accept(): an untrusted page must not get an open socket that
+    # carries the victim's cookie. Closing here makes the handshake fail (403).
+    if not is_origin_allowed(ws.headers.get("origin"), parse_allowed_origins(get_settings().allowed_origins)):
+        logger.warning("Rejected WebSocket handshake from an origin not in ALLOWED_ORIGINS")
+        await ws.close(code=1008)
+        return
+    await ws.accept(subprotocol="ax-run" if "ax-run" in ws.scope.get("subprotocols", []) else None)
     auth_db = SessionLocal()
     try:
         user = _authenticate(ws, auth_db)
@@ -209,8 +233,16 @@ async def runs_ws(ws: WebSocket) -> None:
                 else:
                     await ws.send_json({"type": "error", "detail": f"Unknown action {action!r}"})
             except Exception as exc:
-                logger.exception("ws_runs action failed")
-                await ws.send_json({"type": "error", "detail": str(exc)})
+                # Client gets a generic message plus a reference; the server
+                # log gets the exception type and traceback frames only --
+                # exception text can carry SQL parameters or user message
+                # content, so it is deliberately not logged or returned.
+                ref = uuid.uuid4().hex[:8]
+                logger.error(
+                    "ws_runs action failed ref=%s action=%s user_id=%s exc_type=%s\n%s",
+                    ref, action, user.id, type(exc).__name__, "".join(traceback.format_tb(exc.__traceback__)),
+                )
+                await ws.send_json({"type": "error", "detail": f"Something went wrong. Please try again. (ref {ref})"})
             finally:
                 db.close()
     except WebSocketDisconnect:

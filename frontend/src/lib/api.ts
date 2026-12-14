@@ -1,4 +1,6 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const USE_API_PROXY = process.env.NEXT_PUBLIC_AX_API_PROXY === "true";
+const API_BASE = USE_API_PROXY ? "/api/ax" : API_ORIGIN;
 
 export type ClarifyingQuestionCard = { type: "clarifying_question"; question: string; field: string };
 export type PolicyCitationCard = { type: "policy_citation"; title: string; excerpt: string };
@@ -33,7 +35,7 @@ export type Card = ClarifyingQuestionCard | ApprovalRequestCard | FinalConfirmat
 
 export type RunResponse = { run_id: string; status: string; card: Card };
 
-export type NotificationType = "needs_approval" | "needs_review" | "approved" | "rejected" | "feedback_reply";
+export type NotificationType = "needs_approval" | "needs_review" | "approved" | "rejected" | "changes_requested" | "feedback_reply";
 export type Notification = {
   id: string;
   run_id: string;
@@ -41,6 +43,7 @@ export type Notification = {
   type: NotificationType | null;
   read: boolean;
   created_at: string;
+  workflow_type?: string;
 };
 
 export type Role = "requester" | "approver" | "reviewer" | "admin";
@@ -50,9 +53,9 @@ export type AuthUser = { id: string; email: string; name: string; role: Role };
 // everywhere in the code (routing guards, backend checks), this is purely
 // what shows up in the UI so it reads like a job function, not a queue name.
 export const ROLE_LABELS: Record<Role, string> = {
-  requester: "Business Operator",
-  approver: "Approver",
-  reviewer: "Reviewer",
+  requester: "Employee",
+  approver: "Budget owner",
+  reviewer: "Finance",
   admin: "Admin",
 };
 
@@ -74,6 +77,31 @@ export type AdminFeedback = {
 };
 
 export type Folder = { id: string; name: string; created_at: string; run_count: number };
+
+export type ExpenseStatus = "budget_owner" | "finance" | "changes_requested" | "approved" | "declined";
+export type ExpenseAction = "approve" | "decline" | "request_changes" | "resolve_exception";
+export type ExpenseDetails = {
+  kind: "conference" | "training";
+  title: string;
+  amount: string;
+  event_date: string;
+  cost_center: string;
+  justification: string;
+};
+export type Expense = {
+  id: string;
+  requester: string;
+  status: ExpenseStatus;
+  version: number;
+  details: ExpenseDetails;
+  evidence: { title: string; version: string; section: string; excerpt: string; outcome: "standard" | "exception" };
+  note: string | null;
+  finance_note: string | null;
+  updated_at: string;
+};
+export type ExpenseRecord = Expense & {
+  timeline: { action: ExpenseAction | "submit"; actor: string; note: string | null; created_at: string }[];
+};
 
 export type Attachment = { filename: string; url: string; size: number };
 
@@ -109,7 +137,10 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
-    throw new Error(detail?.detail || `API error ${res.status} on ${path}`);
+    const message = detail?.detail;
+    throw new Error(typeof message === "string" ? message : res.status === 422
+      ? "Check the details you entered and try again."
+      : `The request could not be completed (${res.status}).`);
   }
   return res.json();
 }
@@ -147,6 +178,15 @@ async function del<T>(path: string): Promise<T> {
 }
 
 export const api = {
+  getRunSocketTicket: () => post<{ ticket: string }>("/ws/runs/ticket", {}),
+  listExpenses: () => get<Expense[]>("/expenses"),
+  getExpense: (id: string) => get<ExpenseRecord>(`/expenses/${id}`),
+  suggestExpense: (description: string) => post<Partial<ExpenseDetails>>("/expenses/suggest", { description }),
+  createExpense: (id: string, details: ExpenseDetails) => post<ExpenseRecord>("/expenses", { id, details }),
+  reviseExpense: (id: string, version: number, details: ExpenseDetails) =>
+    post<ExpenseRecord>(`/expenses/${id}/commands`, { action: "submit", version, details }),
+  decideExpense: (id: string, version: number, action: ExpenseAction, note?: string) =>
+    post<ExpenseRecord>(`/expenses/${id}/commands`, { action, version, note: note || null }),
   // No role param -- self-service signup always creates a requester
   // (backend enforces this server-side regardless of what's sent).
   signup: (email: string, name: string, password: string) =>

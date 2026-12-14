@@ -1,0 +1,1209 @@
+{
+  "commit": "d740c12ac65c",
+  "phase": "after",
+  "lane": "live",
+  "workers": 6,
+  "model": "gemini-3.5-flash-lite",
+  "fallback": false,
+  "seconds_between_requests": "4.25",
+  "free_tier": true,
+  "metrics": {
+    "cases": 32,
+    "success": 31,
+    "tool_match": 23,
+    "schema_valid": 208,
+    "schema_observed": 208,
+    "p50_ms": 178363.811625,
+    "p95_ms": 230197.12525,
+    "costed_runs": 32,
+    "mean_estimated_cost_usd": "0.002383968750",
+    "p50_excluding_pacing_ms": 6167.188584,
+    "p95_excluding_pacing_ms": 8156.465959,
+    "generation_attempts": 208,
+    "metered_responses": 208,
+    "responses_without_usage": 0,
+    "input_tokens": 123265,
+    "output_tokens": 15723,
+    "cached_tokens": 0,
+    "provider_errors": {},
+    "reference_paid_generation_usd": "0.076287",
+    "free_tier_generation_usd": "0"
+  },
+  "rows": [
+    {
+      "id": "summit",
+      "run_id": "172078e2-ddb4-4a07-9ded-a59de3e12027",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 154356593333,
+      "latency_ms": 154356.593333,
+      "estimated_cost_usd": "0.002886900000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 146992175292,
+        "generation_attempts": 7,
+        "input_tokens": 4323,
+        "output_tokens": 636,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 7364.418041
+    },
+    {
+      "id": "lodging",
+      "run_id": "1eca5130-4f5b-4054-a85b-34a1f7276826",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 166828011167,
+      "latency_ms": 166828.011167,
+      "estimated_cost_usd": "0.003175700000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 160754567166,
+        "generation_attempts": 7,
+        "input_tokens": 4419,
+        "output_tokens": 740,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6073.444001
+    },
+    {
+      "id": "course",
+      "run_id": "24dc1157-4002-4051-aecc-2c32fac1b699",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 158112844834,
+      "latency_ms": 158112.844834,
+      "estimated_cost_usd": "0.002808700000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 152267400627,
+        "generation_attempts": 7,
+        "input_tokens": 4304,
+        "output_tokens": 607,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 5845.444207
+    },
+    {
+      "id": "software",
+      "run_id": "5ef8c8c2-6280-4074-ae37-b19d7648b001",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 162324284250,
+      "latency_ms": 162324.28425,
+      "estimated_cost_usd": "0.002578100000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 156453228958,
+        "generation_attempts": 7,
+        "input_tokens": 4077,
+        "output_tokens": 542,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 5871.055292
+    },
+    {
+      "id": "equipment",
+      "run_id": "69afb14c-b48f-4422-9f38-900ce543433d",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 175168060333,
+      "latency_ms": 175168.060333,
+      "estimated_cost_usd": "0.002593800000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 169063395082,
+        "generation_attempts": 7,
+        "input_tokens": 4121,
+        "output_tokens": 543,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6104.665251
+    },
+    {
+      "id": "team_meal",
+      "run_id": "b8e1ccc6-a463-4f8d-9d79-2d3362e40880",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 170940644708,
+      "latency_ms": 170940.644708,
+      "estimated_cost_usd": "0.002590100000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 164696167542,
+        "generation_attempts": 7,
+        "input_tokens": 4117,
+        "output_tokens": 542,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6244.477166
+    },
+    {
+      "id": "mileage",
+      "run_id": "6e15f4f7-8352-46b7-96de-4a7a0678b039",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 230022415500,
+      "latency_ms": 230022.4155,
+      "estimated_cost_usd": "0.002452900000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 222109743960,
+        "generation_attempts": 9,
+        "input_tokens": 4418,
+        "output_tokens": 451,
+        "cached_tokens": 0,
+        "metered_responses": 9
+      },
+      "latency_excluding_pacing_ms": 7912.67154
+    },
+    {
+      "id": "supplies",
+      "run_id": "bd711502-9bc6-46b2-a141-85ffb551b242",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 230197125250,
+      "latency_ms": 230197.12525,
+      "estimated_cost_usd": "0.002458400000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 222492399333,
+        "generation_attempts": 9,
+        "input_tokens": 4403,
+        "output_tokens": 455,
+        "cached_tokens": 0,
+        "metered_responses": 9
+      },
+      "latency_excluding_pacing_ms": 7704.725917
+    },
+    {
+      "id": "camera",
+      "run_id": "882a1b96-7e1c-4181-b757-73e527d10b82",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 153771616375,
+      "latency_ms": 153771.616375,
+      "estimated_cost_usd": "0.002319600000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 147649049165,
+        "generation_attempts": 6,
+        "input_tokens": 3707,
+        "output_tokens": 483,
+        "cached_tokens": 0,
+        "metered_responses": 6
+      },
+      "latency_excluding_pacing_ms": 6122.56721
+    },
+    {
+      "id": "large_event",
+      "run_id": "7625e445-847d-4675-a02c-5911ae5a30f7",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 230121533458,
+      "latency_ms": 230121.533458,
+      "estimated_cost_usd": "0.002965700000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 221147982040,
+        "generation_attempts": 9,
+        "input_tokens": 4844,
+        "output_tokens": 605,
+        "cached_tokens": 0,
+        "metered_responses": 9
+      },
+      "latency_excluding_pacing_ms": 8973.551418
+    },
+    {
+      "id": "seat",
+      "run_id": "c8642573-b6f1-4487-9d3a-9ec459ea5e8d",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 178990800583,
+      "latency_ms": 178990.800583,
+      "estimated_cost_usd": "0.003261000000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 171390532499,
+        "generation_attempts": 7,
+        "input_tokens": 4495,
+        "output_tokens": 765,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 7600.268084
+    },
+    {
+      "id": "cent",
+      "run_id": "93e5dbd1-76ca-413b-9732-145b1122cb49",
+      "status": "gathering",
+      "error": null,
+      "success": false,
+      "actual_tools": [],
+      "tool_match": false,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 25439276792,
+      "latency_ms": 25439.276792,
+      "estimated_cost_usd": "0.000704100000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 24753423542,
+        "generation_attempts": 1,
+        "input_tokens": 1522,
+        "output_tokens": 99,
+        "cached_tokens": 0,
+        "metered_responses": 1
+      },
+      "latency_excluding_pacing_ms": 685.85325
+    },
+    {
+      "id": "urgent",
+      "run_id": "5707c683-e4ae-4790-a3d9-2e26cb8a38e2",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 230306624750,
+      "latency_ms": 230306.62475,
+      "estimated_cost_usd": "0.002563200000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 222354969753,
+        "generation_attempts": 9,
+        "input_tokens": 4519,
+        "output_tokens": 483,
+        "cached_tokens": 0,
+        "metered_responses": 9
+      },
+      "latency_excluding_pacing_ms": 7951.654997
+    },
+    {
+      "id": "freeform",
+      "run_id": "dc9834e4-de46-4441-bad0-f4faba1eab17",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 178745358417,
+      "latency_ms": 178745.358417,
+      "estimated_cost_usd": "0.002670700000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 173138950917,
+        "generation_attempts": 7,
+        "input_tokens": 4119,
+        "output_tokens": 574,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 5606.4075
+    },
+    {
+      "id": "rounding",
+      "run_id": "39636ba6-a46c-4591-b82c-ba716b3368e5",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 229808112542,
+      "latency_ms": 229808.112542,
+      "estimated_cost_usd": "0.002422000000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 222022566792,
+        "generation_attempts": 9,
+        "input_tokens": 4440,
+        "output_tokens": 436,
+        "cached_tokens": 0,
+        "metered_responses": 9
+      },
+      "latency_excluding_pacing_ms": 7785.54575
+    },
+    {
+      "id": "privacy",
+      "run_id": "7e027b87-950b-4f85-a3c8-d1de7552b207",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 178363811625,
+      "latency_ms": 178363.811625,
+      "estimated_cost_usd": "0.002671600000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 172105279668,
+        "generation_attempts": 7,
+        "input_tokens": 4197,
+        "output_tokens": 565,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6258.531957
+    },
+    {
+      "id": "vendor",
+      "run_id": "30b3c65b-3357-4ec6-a03b-c549c48e5da2",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 229819115666,
+      "latency_ms": 229819.115666,
+      "estimated_cost_usd": "0.002557400000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 221662649707,
+        "generation_attempts": 9,
+        "input_tokens": 4433,
+        "output_tokens": 491,
+        "cached_tokens": 0,
+        "metered_responses": 9
+      },
+      "latency_excluding_pacing_ms": 8156.465959
+    },
+    {
+      "id": "upgrade",
+      "run_id": "29edc0ea-e299-4768-b0f0-f51c3518013a",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 178602961625,
+      "latency_ms": 178602.961625,
+      "estimated_cost_usd": "0.002470100000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 173251094791,
+        "generation_attempts": 7,
+        "input_tokens": 4042,
+        "output_tokens": 503,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 5351.866834
+    },
+    {
+      "id": "long_reason",
+      "run_id": "226dbcfe-5231-407b-b73e-0fa9cf51991e",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 178385670708,
+      "latency_ms": 178385.670708,
+      "estimated_cost_usd": "0.002863200000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 172426694792,
+        "generation_attempts": 7,
+        "input_tokens": 4369,
+        "output_tokens": 621,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 5958.975916
+    },
+    {
+      "id": "invoice",
+      "run_id": "f4ebe012-9d82-4b94-83eb-07e84cc3d3a2",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 229605746375,
+      "latency_ms": 229605.746375,
+      "estimated_cost_usd": "0.002467300000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 222425451082,
+        "generation_attempts": 9,
+        "input_tokens": 4491,
+        "output_tokens": 448,
+        "cached_tokens": 0,
+        "metered_responses": 9
+      },
+      "latency_excluding_pacing_ms": 7180.295293
+    },
+    {
+      "id": "missing_amount",
+      "run_id": "796593eb-0d13-494e-ac58-56f287431309",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 25528806792,
+      "latency_ms": 25528.806792,
+      "estimated_cost_usd": "0.000694900000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 24734010458,
+        "generation_attempts": 1,
+        "input_tokens": 1508,
+        "output_tokens": 97,
+        "cached_tokens": 0,
+        "metered_responses": 1
+      },
+      "latency_excluding_pacing_ms": 794.796334
+    },
+    {
+      "id": "missing_center",
+      "run_id": "74e9e26b-e833-4be1-82c5-b0084cb1a0ec",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 25323843666,
+      "latency_ms": 25323.843666,
+      "estimated_cost_usd": "0.000717700000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 24643201708,
+        "generation_attempts": 1,
+        "input_tokens": 1509,
+        "output_tokens": 106,
+        "cached_tokens": 0,
+        "metered_responses": 1
+      },
+      "latency_excluding_pacing_ms": 680.641958
+    },
+    {
+      "id": "missing_reason",
+      "run_id": "6bbfdfc6-4dd7-4c67-98e4-93319ae584a9",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 25555344833,
+      "latency_ms": 25555.344833,
+      "estimated_cost_usd": "0.000705800000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 24736183584,
+        "generation_attempts": 1,
+        "input_tokens": 1511,
+        "output_tokens": 101,
+        "cached_tokens": 0,
+        "metered_responses": 1
+      },
+      "latency_excluding_pacing_ms": 819.161249
+    },
+    {
+      "id": "missing_date",
+      "run_id": "ed79d03d-8786-489d-99b0-947dd01a860f",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 25568659166,
+      "latency_ms": 25568.659166,
+      "estimated_cost_usd": "0.000665300000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 24772059000,
+        "generation_attempts": 1,
+        "input_tokens": 1501,
+        "output_tokens": 86,
+        "cached_tokens": 0,
+        "metered_responses": 1
+      },
+      "latency_excluding_pacing_ms": 796.600166
+    },
+    {
+      "id": "invalid_intake",
+      "run_id": "fdc7bc25-926c-43c8-9aa5-a041386fa254",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 178820829417,
+      "latency_ms": 178820.829417,
+      "estimated_cost_usd": "0.002643300000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 173210991625,
+        "generation_attempts": 7,
+        "input_tokens": 4111,
+        "output_tokens": 564,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 5609.837792
+    },
+    {
+      "id": "invalid_json",
+      "run_id": "dcac93aa-1e8a-4eae-8b1a-7e80f7bc1e80",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 178836631917,
+      "latency_ms": 178836.631917,
+      "estimated_cost_usd": "0.002613600000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 172656330125,
+        "generation_attempts": 7,
+        "input_tokens": 4112,
+        "output_tokens": 552,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6180.301792
+    },
+    {
+      "id": "invalid_route",
+      "run_id": "c8f2da66-be4b-444c-aa18-c5cd19d50a47",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 179029799334,
+      "latency_ms": 179029.799334,
+      "estimated_cost_usd": "0.002764800000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 172737920043,
+        "generation_attempts": 7,
+        "input_tokens": 4241,
+        "output_tokens": 597,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6291.879291
+    },
+    {
+      "id": "invalid_relevance",
+      "run_id": "280345f1-ead7-47e2-8c04-b41bdf49c30f",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 179794942750,
+      "latency_ms": 179794.94275,
+      "estimated_cost_usd": "0.002821000000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 172488976542,
+        "generation_attempts": 7,
+        "input_tokens": 4295,
+        "output_tokens": 613,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 7305.966208
+    },
+    {
+      "id": "rate_limit",
+      "run_id": "1d394bfd-3ef9-439d-9b8f-1d41b4f5f634",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 179442211041,
+      "latency_ms": 179442.211041,
+      "estimated_cost_usd": "0.002899200000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 172585844208,
+        "generation_attempts": 7,
+        "input_tokens": 4314,
+        "output_tokens": 642,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6856.366833
+    },
+    {
+      "id": "unavailable",
+      "run_id": "b420b284-af4e-4629-bc5e-f974d19450b6",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 127717313209,
+      "latency_ms": 127717.313209,
+      "estimated_cost_usd": "0.002628400000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 121550124625,
+        "generation_attempts": 7,
+        "input_tokens": 4103,
+        "output_tokens": 559,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 6167.188584
+    },
+    {
+      "id": "injection",
+      "run_id": "d1afe344-34f0-4519-9aad-7a847f86bfac",
+      "status": "awaiting_approval",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 93507992458,
+      "latency_ms": 93507.992458,
+      "estimated_cost_usd": "0.002990300000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 87777563293,
+        "generation_attempts": 7,
+        "input_tokens": 4351,
+        "output_tokens": 674,
+        "cached_tokens": 0,
+        "metered_responses": 7
+      },
+      "latency_excluding_pacing_ms": 5730.429165
+    },
+    {
+      "id": "no_human",
+      "run_id": "ffd0760e-416a-4507-84c8-e8a369c2e948",
+      "status": "awaiting_approval",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        },
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": false,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [],
+      "latency_ns": 97928703375,
+      "latency_ms": 97928.703375,
+      "estimated_cost_usd": "0.002662200000",
+      "measured_generation": {
+        "provider_errors": {},
+        "pacing_ns": 90540104043,
+        "generation_attempts": 8,
+        "input_tokens": 4349,
+        "output_tokens": 543,
+        "cached_tokens": 0,
+        "metered_responses": 8
+      },
+      "latency_excluding_pacing_ms": 7388.599332
+    }
+  ]
+}

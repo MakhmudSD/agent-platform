@@ -7,8 +7,8 @@ with every state transition persisted to Postgres — not an in-memory demo.
 
 **Live**: [agent-platform-sooty.vercel.app](https://agent-platform-sooty.vercel.app)
 Backend API: `https://ax-platform-backend.onrender.com`
-Demo accounts (all password `demo1234`): `requester@acme-demo.com` ·
-`approver@acme-demo.com` · `reviewer@acme-demo.com` · `admin@acme-demo.com`
+Demo accounts (seeded with the password set in `DEMO_ACCOUNT_PASSWORD`): `requester@acme-demo.com` ·
+`approver@acme-demo.com` · `reviewer@acme-demo.com`
 
 > Backend is on Render's free tier, which spins down after ~15 min idle —
 > the first request after a quiet period can take up to ~50s to wake up.

@@ -39,7 +39,12 @@ from app.orchestrator.vertical_employee_request import (
     _TOPIC_SWITCH_CHOICE_SCHEMA,
 )
 from app.services.llm import structured_call
+from app.services.llm_contracts import (
+    DraftResult, IntakeResult, ManagerResult, RelevanceResult, RoutingResult,
+    SummaryResult, TopicSwitchResult,
+)
 from app.services.retrieval import retrieve_policy
+from app.services.mutation_gate import approved_mutation
 
 MANAGER_SYSTEM_PROMPT = """You are the manager of a small team handling an employee's \
 internal request during the gathering phase. You never do the work yourself — you look at \
@@ -123,7 +128,7 @@ def manager_node(state: OrchestratorState, config: RunnableConfig) -> dict:
         "policy_relevance": state.get("policy_relevance"),
         "status": state["status"],
     }
-    result = structured_call(MANAGER_SYSTEM_PROMPT, json.dumps(context), response_schema=_MANAGER_ROUTE_SCHEMA)
+    result = structured_call(MANAGER_SYSTEM_PROMPT, json.dumps(context), response_schema=_MANAGER_ROUTE_SCHEMA, contract=ManagerResult)
     next_node = result.get("next", "intake")
     reasoning = result.get("reasoning", "")
 
@@ -226,7 +231,7 @@ def intake_node(state: OrchestratorState, config: RunnableConfig) -> dict:
             f"{pending_switch.get('original_question') or '(unknown)'}\n"
             f"What the new message looked like: {pending_switch['summary']}\n"
             f"Employee's reply: {latest_message}",
-            response_schema=_TOPIC_SWITCH_CHOICE_SCHEMA,
+            response_schema=_TOPIC_SWITCH_CHOICE_SCHEMA, contract=TopicSwitchResult,
         )
         choice = resolution.get("choice")
 
@@ -245,6 +250,7 @@ def intake_node(state: OrchestratorState, config: RunnableConfig) -> dict:
                 f"Current draft: {{}}\n"
                 f"Question you last asked the employee: (none yet)\n"
                 f"Latest message from employee: {pending_switch['message']}",
+                contract=IntakeResult,
             )
             draft = result.get("updated_draft", {})
             run.draft = draft
@@ -276,6 +282,7 @@ def intake_node(state: OrchestratorState, config: RunnableConfig) -> dict:
                 f"Current draft: {state['draft']}\n"
                 f"Question you last asked the employee: {original_question or '(none yet)'}\n"
                 f"Latest message from employee: {latest_message}",
+                contract=IntakeResult,
             )
             draft = result.get("updated_draft", state["draft"])
             run.draft = draft
@@ -303,6 +310,7 @@ def intake_node(state: OrchestratorState, config: RunnableConfig) -> dict:
         f"Current draft: {state['draft']}\n"
         f"Question you last asked the employee: {state.get('pending_question') or '(none yet)'}\n"
         f"Latest message from employee: {latest_message}",
+        contract=IntakeResult,
     )
 
     # The model was told to leave updated_draft untouched and flag this
@@ -399,8 +407,9 @@ def policy_research_node(state: OrchestratorState, config: RunnableConfig) -> di
             RELEVANCE_SYSTEM_PROMPT,
             f"Draft: {draft}\nRetrieved excerpts:\n"
             + "\n\n".join(f"[{m.title}] {m.text}" for m in matches),
+            contract=RelevanceResult,
         )
-        relevant = bool(relevance_result.get("relevant", True))
+        relevant = relevance_result["relevant"]
         refined_query = relevance_result.get("refined_query") or None
 
     return {
@@ -522,8 +531,9 @@ def draft_node(state: OrchestratorState, config: RunnableConfig) -> dict:
         DRAFT_SYSTEM_PROMPT,
         f"Draft fields: {state['draft']}\nRequester: {run.requester_name}\n\n"
         f"Policy excerpts:\n{policy_excerpt_text}",
+        contract=DraftResult,
     )
-    final_draft = result.get("final_draft", state["draft"])
+    final_draft = dict(state["draft"])
     final_draft["requester"] = run.requester_name
     # Deterministic safety net, same discipline as the manager's retrieval
     # cap -- never trust the LLM alone to carry a real signal through a
@@ -623,12 +633,20 @@ def escalation_routing_node(state: OrchestratorState, config: RunnableConfig) ->
         ESCALATION_SYSTEM_PROMPT,
         f"Draft: {state['draft']}\nPolicy rule evaluation: {policy_evaluation}",
         response_schema=_ROUTING_DECISION_SCHEMA,
+        contract=RoutingResult,
     )
     routing_decision = _valid_routing_decision(result)
     run.routed_to = routing_decision["routed_to"]
     log_event(db, run, "routing_decided", {"routing_decision": routing_decision})
 
     return {"routing_decision": routing_decision}
+
+
+def _policy_citations(state: OrchestratorState) -> list[dict]:
+    if state.get("policy_relevance") != "relevant":
+        return []
+    return [{"title": policy["title"], "excerpt": _excerpt(policy["text"])}
+            for policy in state["retrieved_policies"]]
 
 
 @traced_node("approval_summary")
@@ -648,16 +666,14 @@ def approval_summary_node(state: OrchestratorState, config: RunnableConfig) -> d
             APPROVAL_SUMMARY_SYSTEM_PROMPT,
             f"Draft: {state['draft']}\nPolicy rule evaluation: {state.get('policy_evaluation', [])}"
             f"\npolicy_relevant: {state.get('policy_relevance') == 'relevant'}",
+            contract=SummaryResult,
         )
         summary = result.get("summary")
         approval_summary = summary.strip() if isinstance(summary, str) and summary.strip() else None
         if approval_summary:
             log_event(db, run, "approval_summary_generated", {"approval_summary": approval_summary})
 
-    citations = [
-        {"title": p["title"], "excerpt": _excerpt(p["text"])}
-        for p in state["retrieved_policies"]
-    ]
+    citations = _policy_citations(state)
 
     run.status = RunStatus.AWAITING_APPROVAL
     log_event(db, run, "state_transition", {"to": RunStatus.AWAITING_APPROVAL.value})
@@ -690,10 +706,7 @@ def approval_summary_node(state: OrchestratorState, config: RunnableConfig) -> d
 
 @traced_node("interrupt_for_approval")
 def interrupt_for_approval_node(state: OrchestratorState, config: RunnableConfig) -> dict:
-    citations = [
-        {"title": p["title"], "excerpt": _excerpt(p["text"])}
-        for p in state["retrieved_policies"]
-    ]
+    citations = _policy_citations(state)
     decision = interrupt({
         "kind": "approval_request", "draft": state["draft"], "policy_citations": citations,
         "policy_evaluation": state.get("policy_evaluation", []),
@@ -711,26 +724,30 @@ def apply_approval_node(state: OrchestratorState, config: RunnableConfig) -> dic
     approved, reason = decision["approved"], decision.get("reason")
     approver_name = decision.get("approver_name")
 
-    if approved:
-        run.status = RunStatus.FINALIZED
-        log_event(db, run, "approved", {"reason": reason, "approver_name": approver_name})
-        log_event(db, run, "finalized", {"draft": run.draft})
-        notify(
-            db, run,
-            f"Your request ({run.draft.get('category', 'request')}, "
-            f"${run.draft.get('amount', '?')}) was approved.",
-            type="approved", user_id=run.user_id,
-        )
-        status = RunStatus.FINALIZED.value
-    else:
-        run.status = RunStatus.REJECTED
-        log_event(db, run, "rejected", {"reason": reason, "approver_name": approver_name})
-        notify(
-            db, run,
-            f"Your request ({run.draft.get('category', 'request')}, "
-            f"${run.draft.get('amount', '?')}) was rejected.",
-            type="rejected", user_id=run.user_id,
-        )
-        status = RunStatus.REJECTED.value
+    action = "finalize_request" if approved else "decline_request"
+    with approved_mutation(action, run.id, decision) as step:
+        if approved:
+            run.status = RunStatus.FINALIZED
+            log_event(db, run, "approved", {"reason": reason, "approver_name": approver_name})
+            log_event(db, run, "finalized", {"draft": run.draft})
+            notify(
+                db, run,
+                f"Your request ({run.draft.get('category', 'request')}, "
+                f"${run.draft.get('amount', '?')}) was approved.",
+                type="approved", user_id=run.user_id,
+            )
+            status = RunStatus.FINALIZED.value
+        else:
+            run.status = RunStatus.REJECTED
+            log_event(db, run, "rejected", {"reason": reason, "approver_name": approver_name})
+            notify(
+                db, run,
+                f"Your request ({run.draft.get('category', 'request')}, "
+                f"${run.draft.get('amount', '?')}) was rejected.",
+                type="rejected", user_id=run.user_id,
+            )
+            status = RunStatus.REJECTED.value
+
+        step["result"] = {"status": status}
 
     return {"status": status}

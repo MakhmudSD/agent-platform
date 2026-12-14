@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { ExpenseWorkspace } from "@/components/expenses/ExpenseWorkspace";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, attachmentUrl, Card, Folder, PolicyCitationCard, PolicyRuleCard, ROLE_LABELS, RoutingDecision, TranscriptEntry } from "@/lib/api";
@@ -132,9 +133,14 @@ const PENDING_START = "__pending_start__";
 export default function Home() {
   return (
     <Suspense fallback={null}>
-      <HomeInner />
+      <WorkspaceEntry />
     </Suspense>
   );
+}
+
+function WorkspaceEntry() {
+  const params = useSearchParams();
+  return params.has("run") || params.has("draft") || params.get("legacy") === "1" ? <HomeInner /> : <ExpenseWorkspace />;
 }
 
 function HomeInner() {
@@ -273,7 +279,7 @@ function HomeInner() {
     if (!draft) return;
     draftConsumedRef.current = true;
     handleSend(draft);
-    router.replace("/");
+    router.replace("/?legacy=1");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDecider, searchParams, runId]);
 
@@ -537,6 +543,9 @@ function HomeInner() {
           transcript: transcriptFromEvents(run.events),
         } as any,
       });
+    } else if (run.status === "stopped") {
+      const stopped = [...run.events].reverse().find((e) => e.type === "run_stopped");
+      replayed.push({ from: "agent", card: { type: "text", content: stopped?.payload?.reason ?? "This run stopped." } });
     } else if (run.status === "finalized" || run.status === "rejected") {
       const decisionEvent = [...run.events].reverse().find((e: any) => e.type === "approved" || e.type === "rejected");
       replayed.push({
@@ -966,7 +975,7 @@ function HomeInner() {
                   value={input}
                   onChange={setInput}
                   onSend={handleSend}
-                  disabled={busy || isAwaitingApproval}
+                  disabled={busy || isAwaitingApproval || isTerminalStatus(status)}
                   placeholder={isAwaitingApproval ? "Waiting for approval decision above..." : "Type your request..."}
                   runId={runId}
                   onAttachmentUploaded={(a) => setTurns((t) => [...t, { from: "user", visual: "attachment", filename: a.filename, url: a.url }])}

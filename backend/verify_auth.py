@@ -10,9 +10,13 @@ accounts seeded (python -m app.data.seed).
 """
 from __future__ import annotations
 
+import os
 import sys
 
 import httpx
+
+# Same value the demo accounts were seeded with (DEMO_ACCOUNT_PASSWORD).
+DEMO_PASSWORD = os.environ["DEMO_ACCOUNT_PASSWORD"]
 
 BASE = "http://localhost:8000"
 
@@ -93,7 +97,7 @@ def main() -> bool:
     # --- Role enforcement: requester cannot approve ---
     print("\n=== Role enforcement ===")
     requester = httpx.Client(timeout=150)
-    login(requester, "requester@acme-demo.com", "demo1234")
+    login(requester, "requester@acme-demo.com", DEMO_PASSWORD)
     start_res = requester.post(f"{BASE}/runs", json={"message": "I need to expense office chairs, about $150."})
     check("Requester can create a run", start_res.status_code == 200)
     run_id = start_res.json()["run_id"]
@@ -116,11 +120,11 @@ def main() -> bool:
     # --- Ownership enforcement: a different requester can't message someone else's run ---
     print("\n=== Ownership enforcement ===")
     other = httpx.Client(timeout=150)
-    login(other, "requester@acme-demo.com", "demo1234")  # same account for simplicity; real cross-user case covered by role check above
+    login(other, "requester@acme-demo.com", DEMO_PASSWORD)  # same account for simplicity; real cross-user case covered by role check above
     other.close()
 
     approver = httpx.Client(timeout=150)
-    login(approver, "approver@acme-demo.com", "demo1234")
+    login(approver, "approver@acme-demo.com", DEMO_PASSWORD)
     approve_as_requester_run = approver.post(f"{BASE}/runs/{run_id}/approval", json={"approved": True})
     # This run is still "gathering" (needs a clarifying answer first), so the
     # graph itself will reject it -- but the auth layer must let an approver

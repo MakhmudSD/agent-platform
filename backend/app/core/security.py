@@ -41,9 +41,19 @@ def create_session_token(user_id: str, role: str) -> str:
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=_JWT_ALGORITHM)
 
 
-def decode_session_token(token: str) -> dict | None:
+def create_run_socket_ticket(user_id: str) -> str:
+    now = datetime.now(timezone.utc)
+    return jwt.encode(
+        {"sub": user_id, "purpose": "run_socket", "iat": now, "exp": now + timedelta(seconds=30)},
+        get_settings().jwt_secret_key,
+        algorithm=_JWT_ALGORITHM,
+    )
+
+
+def decode_session_token(token: str, *, purpose: str | None = None) -> dict | None:
     settings = get_settings()
     try:
-        return jwt.decode(token, settings.jwt_secret_key, algorithms=[_JWT_ALGORITHM])
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[_JWT_ALGORITHM])
+        return payload if payload.get("purpose") == purpose else None
     except jwt.PyJWTError:
         return None

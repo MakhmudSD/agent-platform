@@ -5,7 +5,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
-from app.db.models import Notification, User
+from app.db.models import Notification, Run, User
 from app.db.session import get_db
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -25,7 +25,7 @@ def _visible_to(user: User):
 
 @router.get("")
 def list_notifications(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    query = db.query(Notification)
+    query = db.query(Notification, Run.workflow_type).join(Run, Run.id == Notification.run_id)
     condition = _visible_to(user)
     if condition is not None:
         query = query.filter(condition)
@@ -33,9 +33,9 @@ def list_notifications(user: User = Depends(get_current_user), db: Session = Dep
     return [
         {
             "id": n.id, "run_id": n.run_id, "message": n.message, "type": n.type,
-            "read": n.read, "created_at": n.created_at.isoformat(),
+            "read": n.read, "created_at": n.created_at.isoformat(), "workflow_type": workflow_type,
         }
-        for n in notifications
+        for n, workflow_type in notifications
     ]
 
 

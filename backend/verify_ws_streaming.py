@@ -13,10 +13,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 
 import httpx
 import websockets
+
+# Same value the demo accounts were seeded with (DEMO_ACCOUNT_PASSWORD).
+DEMO_PASSWORD = os.environ["DEMO_ACCOUNT_PASSWORD"]
 
 WS_URL = "ws://localhost:8000/ws/runs"
 API_BASE = "http://localhost:8000"
@@ -35,7 +39,7 @@ def login_cookie_header(email: str, password: str) -> str:
 
 async def run_start_and_collect() -> list[dict]:
     events: list[dict] = []
-    cookie = login_cookie_header("requester@acme-demo.com", "demo1234")
+    cookie = login_cookie_header("requester@acme-demo.com", DEMO_PASSWORD)
     async with websockets.connect(WS_URL, additional_headers={"Cookie": cookie}) as ws:
         await ws.send(json.dumps({
             "action": "start",

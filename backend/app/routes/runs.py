@@ -5,12 +5,14 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
+from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
-from app.core.deps import can_decide, get_current_user, require_role
+from app.core.deps import can_decide, can_view_run, get_current_user, require_role, visible_runs_clause
 from app.db.models import Folder, Run, RunEvent, RunFeedback, User
 from app.db.session import get_db
 from app.orchestrator import graph
+from app.orchestrator.expense import WORKFLOW as EXPENSE_WORKFLOW
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
@@ -51,6 +53,14 @@ class FolderAssignRequest(BaseModel):
 def _get_run_or_404(db: Session, run_id: str) -> Run:
     run = db.get(Run, run_id)
     if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return run
+
+
+def _get_visible_run_or_404(db: Session, run_id: str, user: User) -> Run:
+    # Same 404 for "doesn't exist" and "not yours": no run-ID existence oracle.
+    run = db.get(Run, run_id)
+    if run is None or not can_view_run(run, user):
         raise HTTPException(status_code=404, detail="Run not found")
     return run
 
@@ -102,10 +112,9 @@ def respond_to_approval(
 def submit_feedback(run_id: str, body: FeedbackRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     run = _get_run_or_404(db, run_id)
     # Anyone who was actually a participant in this conversation -- the
-    # requester who ran it, or a decider it was routed to -- can rate it.
-    # Not a general "rate anything" endpoint.
-    is_participant = (run.user_id is not None and run.user_id == user.id) or can_decide(run, user)
-    if not is_participant and user.role.value != "admin":
+    # requester who ran it, or a decider it was routed to once it was
+    # submitted -- can rate it. Not a general "rate anything" endpoint.
+    if not can_view_run(run, user):
         raise HTTPException(status_code=403, detail="Not a participant in this conversation")
 
     existing = (
@@ -124,7 +133,7 @@ def submit_feedback(run_id: str, body: FeedbackRequest, user: User = Depends(get
 
 @router.get("/{run_id}/feedback")
 def get_feedback(run_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _get_run_or_404(db, run_id)
+    _get_visible_run_or_404(db, run_id, user)
     existing = (
         db.query(RunFeedback)
         .filter(RunFeedback.run_id == run_id, RunFeedback.user_id == user.id)
@@ -138,8 +147,7 @@ async def upload_attachment(run_id: str, file: UploadFile, user: User = Depends(
     run = _get_run_or_404(db, run_id)
     # Same participant check as feedback -- the requester who owns this
     # conversation, or a decider it was routed to, can attach a file to it.
-    is_participant = (run.user_id is not None and run.user_id == user.id) or can_decide(run, user)
-    if not is_participant and user.role.value != "admin":
+    if not can_view_run(run, user):
         raise HTTPException(status_code=403, detail="Not a participant in this conversation")
 
     contents = await file.read()
@@ -194,7 +202,7 @@ def set_run_folder(run_id: str, body: FolderAssignRequest, user: User = Depends(
 
 @router.get("/{run_id}")
 def get_run(run_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    run = _get_run_or_404(db, run_id)
+    run = _get_visible_run_or_404(db, run_id, user)
     return {
         "run_id": run.id,
         "status": run.status,
@@ -212,7 +220,8 @@ def get_run(run_id: str, user: User = Depends(get_current_user), db: Session = D
 
 @router.get("")
 def list_runs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    runs = db.query(Run).order_by(Run.created_at.desc()).limit(50).all()
+    legacy_visible = and_(visible_runs_clause(user), Run.workflow_type != EXPENSE_WORKFLOW)
+    runs = db.query(Run).filter(legacy_visible).order_by(Run.created_at.desc()).limit(50).all()
     return [
         {"run_id": r.id, "status": r.status, "requester_name": r.requester_name,
          "user_id": r.user_id, "routed_to": r.routed_to, "created_at": r.created_at.isoformat(),

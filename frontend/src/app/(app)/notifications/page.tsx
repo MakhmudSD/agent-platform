@@ -13,6 +13,7 @@ const TYPE_ICONS: Record<NotificationType, string> = {
   needs_review: "fact_check",
   approved: "check_circle",
   rejected: "undo",
+  changes_requested: "edit_note",
   feedback_reply: "forum",
 };
 
@@ -26,6 +27,7 @@ const TYPE_COLORS: Record<NotificationType, string> = {
   needs_review: "bg-[#EDEAFB] text-[#5B4FC4]",
   approved: "bg-accent-tint text-accent",
   rejected: "bg-[#F6EAE2] text-warning-strong",
+  changes_requested: "bg-[#F6EAE2] text-warning-strong",
   feedback_reply: "bg-[#EDEAFB] text-[#5B4FC4]",
 };
 
@@ -97,7 +99,7 @@ export default function Notifications() {
 
   async function openNotification(n: Notification) {
     if (!n.read) api.markNotificationRead(n.id).catch(() => {});
-    router.push(`/?run=${n.run_id}`);
+    router.push(n.workflow_type === "expense_preapproval" ? `/?expense=${n.run_id}` : `/?run=${n.run_id}`);
   }
 
   async function handleMarkAllRead() {
