@@ -28,6 +28,7 @@ export class RunSocket {
   private ws?: WebSocket;
   private queued: string[] = [];
   private intentionalClose = false;
+  private disconnected = false;
   private onDisconnect?: () => void;
 
   // onDisconnect fires for a real drop (backend restart, network blip,
@@ -37,6 +38,12 @@ export class RunSocket {
   // "Working..." forever and no error surfaced.
   constructor(onEvent: (event: LiveEvent) => void, onDisconnect?: () => void) {
     this.onDisconnect = onDisconnect;
+    const disconnected = () => {
+      if (this.intentionalClose || this.disconnected) return;
+      this.disconnected = true;
+      this.queued = [];
+      onDisconnect?.();
+    };
     const open = (ticket?: string) => {
       if (this.intentionalClose) return;
       const socket = new WebSocket(WS_URL, ticket ? ["ax-run", ticket] : undefined);
@@ -46,23 +53,23 @@ export class RunSocket {
         this.queued = [];
       };
       socket.onmessage = (e) => onEvent(JSON.parse(e.data));
-      socket.onclose = socket.onerror = () => {
-        if (!this.intentionalClose) onDisconnect?.();
-      };
+      socket.onclose = socket.onerror = disconnected;
     };
-    if (USE_API_PROXY) api.getRunSocketTicket().then(({ ticket }) => open(ticket)).catch(() => {
-      if (!this.intentionalClose) onDisconnect?.();
-    });
+    if (USE_API_PROXY) api.getRunSocketTicket().then(({ ticket }) => open(ticket)).catch(disconnected);
     else open();
   }
 
   send(action: RunAction) {
+    if (this.intentionalClose || this.disconnected) return false;
+    if (this.ws && this.ws.readyState > WebSocket.OPEN) return false;
+
     const payload = JSON.stringify(action);
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(payload);
     } else {
       this.queued.push(payload);
     }
+    return true;
   }
 
   close() {

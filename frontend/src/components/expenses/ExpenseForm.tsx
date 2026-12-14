@@ -7,7 +7,7 @@ import { api, ExpenseDetails } from "@/lib/api";
 const EMPTY: ExpenseDetails = {
   kind: "conference", title: "", amount: "", event_date: "", cost_center: "", justification: "",
 };
-const INPUT = "min-w-0 w-full rounded-lg border border-hairline bg-surface px-3 py-2.5 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+const INPUT = "min-w-0 w-full rounded-lg border border-hairline bg-surface px-2.5 py-2 text-base text-ink md:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
 export function ExpenseForm({ initial = EMPTY, onSubmit }: {
   initial?: ExpenseDetails;
@@ -40,7 +40,7 @@ export function ExpenseForm({ initial = EMPTY, onSubmit }: {
   }
 
   return (
-    <form className="space-y-5" onSubmit={async (e) => {
+    <form className="space-y-3" onSubmit={async (e) => {
       e.preventDefault();
       setBusy(true);
       setError("");
@@ -52,10 +52,11 @@ export function ExpenseForm({ initial = EMPTY, onSubmit }: {
         setBusy(false);
       }
     }}>
-      <fieldset className="space-y-5 disabled:opacity-70" disabled={busy || suggesting}>
+      <fieldset className="space-y-3 disabled:opacity-70" disabled={busy || suggesting}>
         {!initial.title && (
-          <div className="rounded-xl border border-hairline bg-app p-4">
-            <label htmlFor="expense-description" className="block text-sm font-semibold text-ink">Describe your purchase</label>
+          <details className="rounded-lg border border-hairline bg-app px-3 py-2">
+            <summary className="cursor-pointer text-sm font-medium text-ink">Suggest fields from a description</summary>
+            <label htmlFor="expense-description" className="mt-2 block text-sm font-medium text-ink">Describe your purchase</label>
             <textarea id="expense-description" rows={2} maxLength={1800} className={`${INPUT} mt-2 resize-y`}
               value={description} onChange={(e) => setDescription(e.target.value)}
               placeholder="An $850 conference ticket for the Platform team…" />
@@ -64,9 +65,9 @@ export function ExpenseForm({ initial = EMPTY, onSubmit }: {
               <Icon name="auto_awesome" size={16} /> {suggesting ? "Drafting…" : "Suggest details"}
             </button>
             {feedback && <p role="status" className="mt-2 text-sm text-text-secondary">{feedback}</p>}
-          </div>
+          </details>
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-medium text-ink">
             Expense type
             <select className={INPUT} value={draft.kind} onChange={(e) => edit("kind", e.target.value === "training" ? "training" : "conference")}>
@@ -93,7 +94,7 @@ export function ExpenseForm({ initial = EMPTY, onSubmit }: {
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-ink sm:col-span-2">
             Business purpose
-            <textarea className={`${INPUT} resize-y`} maxLength={1500} required rows={3} value={draft.justification}
+            <textarea className={`${INPUT} resize-y`} maxLength={1500} required rows={2} value={draft.justification}
               onChange={(e) => edit("justification", e.target.value)} />
           </label>
         </div>

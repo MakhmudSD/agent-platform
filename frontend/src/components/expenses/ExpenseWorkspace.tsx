@@ -85,26 +85,27 @@ export function ExpenseWorkspace() {
     router.replace(`/?expense=${item.id}`);
   }
 
+  const hasDetail = Boolean(creating || selectedId);
+
   return (
     <main className="min-w-0 flex-1 overflow-y-auto bg-app text-ink">
-      <div className="mx-auto max-w-[1180px] px-4 py-7 sm:px-8 lg:py-11">
-        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="mb-2 text-sm font-semibold text-accent-dark">Expense pre-approval</p>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-            <p className="mt-2 text-sm text-text-secondary">{intro}</p>
+      <div className="mx-auto max-w-6xl px-3.5 pb-6 pt-3 sm:px-5 md:pt-5 lg:px-6">
+        <header className="mb-4 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2 pl-12 md:pl-0">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+            <p className="mt-0.5 text-sm text-text-secondary">{intro}</p>
           </div>
           {employee && !creating && (
-            <button className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white"
+            <button className={`min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-semibold text-white ${hasDetail ? "hidden lg:inline-flex" : "inline-flex"}`}
               onClick={() => { setMessage(""); router.push("/?new=expense"); }}>
               <Icon name="add" size={17} /> New expense
             </button>
           )}
         </header>
         {message && <p role="status" className="mb-4 rounded-lg bg-accent-tint px-4 py-3 text-sm text-accent-dark">{message}</p>}
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(230px,1fr)_minmax(0,1.7fr)]">
-          <section aria-label={title} className="overflow-hidden rounded-xl border border-hairline bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-hairline px-4 py-3.5">
+        <div className="grid items-start gap-3 lg:grid-cols-[minmax(210px,272px)_minmax(0,1fr)]">
+          <section aria-label={title} className={`overflow-hidden rounded-xl border border-hairline bg-surface ${hasDetail ? "hidden lg:block" : ""}`}>
+            <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-2">
               <h2 className="font-semibold">{employee ? "Requests" : "Queue"} {records && <span className="ml-1 text-sm font-normal text-text-tertiary">{list.length}</span>}</h2>
               <button className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary hover:bg-neutral-fill"
                 type="button" aria-label="Refresh requests" onClick={() => setReload((value) => value + 1)}>
@@ -118,7 +119,7 @@ export function ExpenseWorkspace() {
               {list.map((item) => (
                 <li key={item.id}>
                   <button type="button" aria-current={selectedId === item.id ? "true" : undefined}
-                    className={`block w-full border-l-2 px-4 py-4 text-left hover:bg-app ${selectedId === item.id ? "border-accent bg-accent-tint" : "border-transparent"}`}
+                    className={`block w-full border-l-2 px-3 py-2.5 text-left hover:bg-app ${selectedId === item.id ? "border-accent bg-accent-tint" : "border-transparent"}`}
                     onClick={() => { setMessage(""); router.push(`/?expense=${item.id}`); }}>
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-sm font-semibold">{item.details.title}</span>
@@ -130,9 +131,15 @@ export function ExpenseWorkspace() {
               ))}
             </ul>
           </section>
-          <section aria-label="Expense details" className="min-w-0 overflow-hidden rounded-xl border border-hairline bg-surface">
+          <section aria-label="Expense details" className={`min-w-0 overflow-hidden rounded-xl border border-hairline bg-surface ${hasDetail ? "" : "hidden lg:block"}`}>
+            {hasDetail && (
+              <button type="button" className="flex min-h-10 items-center gap-1.5 px-3 text-sm font-medium text-accent-dark lg:hidden"
+                onClick={() => { submission.current = null; router.push("/"); }}>
+                <Icon name="arrow_back" size={16} /> Back to requests
+              </button>
+            )}
             {creating && employee ? (
-              <div className="space-y-4 p-5 sm:p-7">
+              <div className="space-y-3 p-3.5 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-semibold">New expense</h2>
                   <button className="text-sm font-medium text-text-secondary" onClick={() => { submission.current = null; router.push("/"); }}>Cancel</button>
@@ -153,7 +160,7 @@ export function ExpenseWorkspace() {
                   }
                 }} />
             ) : (
-              <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 p-6 text-center">
+              <div className="flex min-h-32 flex-col items-center justify-center gap-2 p-4 text-center">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-app text-accent-dark"><Icon name="receipt_long" size={20} /></span>
                 <p className="text-sm font-medium text-text-secondary" role="status">
                   {selectedId ? "Loading expense…" : list.length ? "Select a request to open its details." : "No request selected"}
