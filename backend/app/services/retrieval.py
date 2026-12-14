@@ -22,6 +22,7 @@ from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Session
 
 from app.services.embedding import embed_text
+from app.core.run_trace import trace_step
 
 
 @dataclass
@@ -57,6 +58,13 @@ def _search_pgvector(db: Session, query_embedding: list[float], top_k: int) -> l
 
 
 def retrieve_policy(db: Session, query: str, top_k: int = 3) -> list[PolicyMatch]:
+    with trace_step("tool", "retrieve_policy", arguments={"query": query, "top_k": top_k}) as step:
+        matches = _retrieve_policy(db, query, top_k)
+        step["result"] = [{"id": match.doc_id, "title": match.title, "score": match.score} for match in matches]
+        return matches
+
+
+def _retrieve_policy(db: Session, query: str, top_k: int) -> list[PolicyMatch]:
     """Hybrid BM25 + semantic search over policy_docs, fused via RRF."""
     all_rows = db.execute(
         sql_text("SELECT id AS doc_id, title, content AS text FROM policy_docs")

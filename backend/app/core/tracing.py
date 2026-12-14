@@ -25,6 +25,7 @@ from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProces
 from opentelemetry.trace import Status, StatusCode
 
 from app.core import events
+from app.core.run_trace import collect, trace_step
 
 _provider = TracerProvider(resource=Resource.create({"service.name": "agent-platform-backend"}))
 # SimpleSpanProcessor exports each span synchronously as it ends, so it
@@ -82,7 +83,9 @@ def traced_node(name: str) -> Callable:
                 events.emit(run_id, {"type": "node_started", "node": name})
                 events.set_current(run_id, name)
                 try:
-                    result = fn(state, config)
+                    with collect(config["configurable"].get("run_steps")), trace_step("graph", name) as step:
+                        result = fn(state, config)
+                        step["result"] = {"updated": sorted(result)}
                 except GraphInterrupt:
                     # LangGraph's normal pause-for-human-input mechanism,
                     # implemented as a raised exception -- not a real

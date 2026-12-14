@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.tracing import tracer
+from app.core.run_trace import persist_steps
 from app.db.models import Run, RunStatus
 from app.orchestrator.audit import log_event
 from app.orchestrator.expense import WORKFLOW as EXPENSE_WORKFLOW
@@ -142,7 +143,10 @@ def _run_and_translate(db: Session, run: Run, invoke_input) -> Card:
         raise ValueError("Expense pre-approvals use expense commands.")
     with tracer.start_as_current_span("graph.invoke") as span:
         span.set_attribute("run.id", run.id)
-        result = _graph.invoke(invoke_input, _config_for(db, run))
+        config = _config_for(db, run)
+        steps = config["configurable"]["run_steps"] = []
+        result = _graph.invoke(invoke_input, config)
+        persist_steps(db, run.id, steps)
     db.commit()
 
     interrupts = result.get("__interrupt__")

@@ -17,6 +17,7 @@ from langsmith.run_helpers import get_current_run_tree
 from tenacity import retry, retry_if_exception_type, stop_after_attempt
 
 from app.core import events
+from app.core.run_trace import trace_step
 from app.core.config import get_settings
 from app.services.retry_wait import wait_for_server_retry_delay
 
@@ -108,12 +109,13 @@ def structured_call(system_prompt: str, user_content: str, response_schema: dict
         response_mime_type="application/json",
         response_schema=response_schema,
     )
-    response = _generate_content(
-        model,
-        user_content,
-        generation_config,
-        on_token=on_token,
-    )
+    with trace_step("llm", settings.llm_model, prompt=system_prompt, arguments={"input": user_content}) as step:
+        response = _generate_content(model, user_content, generation_config, on_token=on_token)
+        usage = getattr(response, "usage_metadata", None)
+        if usage is not None:
+            step["usage"] = {key: getattr(usage, key, 0) or 0 for key in
+                             ("prompt_token_count", "candidates_token_count", "total_token_count")}
+        step["result"] = json.loads(response.text)
 
     # Without this, every trace's token count is 0 (confirmed against real
     # LangSmith data -- 100 traced runs, all zero) because Gemini's SDK
@@ -152,4 +154,4 @@ def structured_call(system_prompt: str, user_content: str, response_schema: dict
             usage.prompt_token_count, usage.candidates_token_count, cached_tokens, usage.total_token_count,
         )
 
-    return json.loads(response.text)
+    return step["result"]

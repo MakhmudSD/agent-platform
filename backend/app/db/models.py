@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (
-    Boolean, Column, String, Text, DateTime, ForeignKey, Enum as SAEnum, Index
+    BigInteger, Boolean, Column, Integer, Numeric, String, Text, DateTime, ForeignKey, Enum as SAEnum, Index
 )
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import declarative_base, relationship
@@ -127,6 +127,25 @@ class RunEvent(Base):
     __table_args__ = (
         Index("ix_run_events_run_id_created_at", "run_id", "created_at"),
     )
+
+
+class RunStep(Base):
+    __tablename__ = "run_steps"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_uuid)
+    run_id = Column(UUID(as_uuid=False), ForeignKey("runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    invocation_id = Column(UUID(as_uuid=False), nullable=False)
+    ordinal = Column(Integer, nullable=False)
+    kind = Column(String(24), nullable=False)
+    name = Column(String(160), nullable=False)
+    started_at = Column(DateTime(timezone=True), nullable=False)
+    latency_ns = Column(BigInteger, nullable=False)
+    prompt = Column(Text)
+    arguments = Column(JSONB)
+    result = Column(JSONB)
+    usage = Column(JSONB)
+    cost_usd = Column(Numeric(20, 12))
+    error = Column(String(120))
 
 
 class Notification(Base):
