@@ -83,7 +83,10 @@ def traced_node(name: str) -> Callable:
                 events.emit(run_id, {"type": "node_started", "node": name})
                 events.set_current(run_id, name)
                 try:
-                    with collect(config["configurable"].get("run_steps")), trace_step("graph", name) as step:
+                    budget = config["configurable"].get("run_budget")
+                    with collect(config["configurable"].get("run_steps"), budget), trace_step("graph", name) as step:
+                        if budget:
+                            budget.enter_step()
                         result = fn(state, config)
                         step["result"] = {"updated": sorted(result)}
                 except GraphInterrupt:
@@ -96,9 +99,8 @@ def traced_node(name: str) -> Callable:
                     span.set_status(Status(StatusCode.OK))
                     raise
                 except Exception as exc:
-                    span.record_exception(exc)
-                    span.set_status(Status(StatusCode.ERROR, str(exc)))
-                    events.emit(run_id, {"type": "node_failed", "node": name, "error": str(exc)})
+                    span.set_status(Status(StatusCode.ERROR, type(exc).__name__))
+                    events.emit(run_id, {"type": "node_failed", "node": name, "error": type(exc).__name__})
                     raise
                 else:
                     span.set_status(Status(StatusCode.OK))

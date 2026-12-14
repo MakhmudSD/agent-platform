@@ -36,6 +36,7 @@ class RunStatus(str, enum.Enum):
     AWAITING_APPROVAL = "awaiting_approval"
     FINALIZED = "finalized"
     REJECTED = "rejected"
+    STOPPED = "stopped"
 
 
 class UserRole(str, enum.Enum):

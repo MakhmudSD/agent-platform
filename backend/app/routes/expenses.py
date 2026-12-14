@@ -51,7 +51,7 @@ def suggest(body: ExpenseDescription, user: User = Depends(require_role("request
                 "Return JSON containing only kind (conference or training), title, amount in USD, "
                 "event_date (YYYY-MM-DD), cost_center, and justification. Omit missing or ambiguous values. "
                 "Omit amounts in other currencies. Keep the business purpose faithful to the employee's words.",
-                body.description,
+                body.description, contract=SuggestedDetails,
             )
         return SuggestedDetails.model_validate(result)
     except ValidationError:

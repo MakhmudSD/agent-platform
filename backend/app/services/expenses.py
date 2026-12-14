@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import Run, RunStatus, User
+from app.core.run_trace import collect, persist_steps, trace_step
 from app.orchestrator.audit import log_event, notify
 from app.orchestrator.expense import (
     WORKFLOW, Action, ExpenseCommand, ExpenseDetails, PolicyEvidence, Status, expense_graph,
@@ -146,8 +147,12 @@ def _apply(
 ) -> ExpenseRecord:
     previous = run.draft
     expense = details if action == "submit" else ExpenseDetails.model_validate(previous["details"])
-    with tracing_context(enabled=False):
+    steps = []
+    with tracing_context(enabled=False), collect(steps), trace_step(
+        "graph", "expense_command", arguments={"action": action, "actor": user.name}
+    ) as step:
         result = expense_graph.invoke({"action": action, "details": expense})
+        step["result"] = {"status": result["status"]}
     status = result["status"]
     evidence = result.get("evidence")
     finance_note = note if action == "resolve_exception" else previous.get("finance_note")
@@ -163,6 +168,7 @@ def _apply(
         "finance_note": None if action == "submit" else finance_note,
     }
     db.flush()
+    persist_steps(db, run.id, steps)
     log_event(db, run, "expense_action", {
         "action": action, "actor": user.name, "note": note if action != "submit" else None,
         "version": run.draft["version"],

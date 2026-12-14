@@ -152,6 +152,11 @@ def _seed_demo_accounts(db) -> None:
     print(f"Demo accounts: {created} created, {len(DEMO_ACCOUNTS) - created} already existed.")
 
 
+def migrate_run_stopped_status():
+    with engine.begin() as conn:
+        conn.execute(sql_text("ALTER TYPE runstatus ADD VALUE IF NOT EXISTS 'STOPPED'"))
+
+
 def main():
     import argparse
 
@@ -164,6 +169,7 @@ def main():
         conn.commit()
 
     Base.metadata.create_all(bind=engine)  # creates `users` (new table) -- fine
+    migrate_run_stopped_status()
     _migrate_userrole_enum()  # adds 'reviewer' to the userrole enum type
     _migrate_runs_user_id()  # alters `runs` (existing table) -- create_all can't do this
     _migrate_runs_routed_to()

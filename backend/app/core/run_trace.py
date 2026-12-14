@@ -5,17 +5,21 @@ from time import perf_counter_ns
 from uuid import uuid4
 
 from app.db.models import RunStep
+from app.core.run_limits import active_budget
+from langgraph.errors import GraphInterrupt
 
 _active: ContextVar[list | None] = ContextVar("run_steps", default=None)
 
 
 @contextmanager
-def collect(steps):
+def collect(steps, budget=None):
+    limit_token = active_budget.set(budget)
     token = _active.set(steps)
     try:
         yield
     finally:
         _active.reset(token)
+        active_budget.reset(limit_token)
 
 
 @contextmanager
@@ -29,6 +33,9 @@ def trace_step(kind, name, *, prompt=None, arguments=None):
     started = perf_counter_ns()
     try:
         yield entry
+    except GraphInterrupt:
+        entry["result"] = {"paused": True}
+        raise
     except Exception as exc:
         entry["error"] = type(exc).__name__
         raise

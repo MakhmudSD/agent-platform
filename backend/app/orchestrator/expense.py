@@ -6,6 +6,8 @@ from typing import Annotated, Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.run_trace import trace_step
+
 WORKFLOW = "expense_preapproval"
 MONEY_LIMIT = Decimal("3000.00")
 
@@ -68,7 +70,10 @@ class ExpenseState(TypedDict, total=False):
 
 
 def review_policy(state: ExpenseState) -> ExpenseState:
-    evidence = evaluate_policy(state["details"].amount)
+    amount = state["details"].amount
+    with trace_step("tool", "evaluate_expense_policy", arguments={"amount": str(amount)}) as step:
+        evidence = evaluate_policy(amount)
+        step["result"] = evidence.model_dump(mode="json")
     return {"evidence": evidence, "status": "finance" if evidence.outcome == "exception" else "budget_owner"}
 
 

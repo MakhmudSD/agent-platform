@@ -30,17 +30,19 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.tracing import tracer
+from app.core.run_limits import RunBudget, RunStopped
 from app.core.run_trace import persist_steps
-from app.db.models import Run, RunStatus
+from app.db.models import Run, RunStatus, RunStep
 from app.orchestrator.audit import log_event
 from app.orchestrator.expense import WORKFLOW as EXPENSE_WORKFLOW
 from app.orchestrator.cards import (
     ApprovalRequestCard, Card, ClarifyingQuestionCard, FinalConfirmationCard,
-    PolicyCitationCard, PolicyRuleCard, RoutingDecisionCard,
+    PolicyCitationCard, PolicyRuleCard, RoutingDecisionCard, TextCard,
 )
 from app.orchestrator.graph_state import OrchestratorState
 from app.orchestrator.nodes import (
@@ -138,23 +140,52 @@ def _card_from_final_state(run: Run, result: dict) -> Card:
     raise ValueError(f"Graph completed without interrupting in unexpected status: {run.status}")
 
 
-def _run_and_translate(db: Session, run: Run, invoke_input) -> Card:
-    if run.workflow_type == EXPENSE_WORKFLOW:
-        raise ValueError("Expense pre-approvals use expense commands.")
-    with tracer.start_as_current_span("graph.invoke") as span:
-        span.set_attribute("run.id", run.id)
-        config = _config_for(db, run)
-        steps = config["configurable"]["run_steps"] = []
-        result = _graph.invoke(invoke_input, config)
-        persist_steps(db, run.id, steps)
+def _budget_for(db: Session, run_id: str) -> RunBudget:
+    settings = get_settings()
+    previous = db.execute(select(RunStep.kind, RunStep.usage).where(RunStep.run_id == run_id))
+    budget = RunBudget(settings.agent_max_steps, settings.agent_max_tokens)
+    for kind, usage in previous:
+        if kind == "graph":
+            budget.steps += 1
+        if usage:
+            budget.record_tokens(usage.get("budget_tokens", usage.get("total_token_count", 0)))
+    return budget
+
+
+def _run_and_translate(db: Session, run: Run, invoke_input, expected: RunStatus) -> Card:
+    run_id = run.id
+    locked = db.get(Run, run_id, with_for_update=True, populate_existing=True)
+    if locked is None or locked.workflow_type == EXPENSE_WORKFLOW or locked.status != expected:
+        db.rollback()
+        raise ValueError("The run is no longer accepting this action.")
+
+    steps = []
+    config = _config_for(db, locked)
+    config["configurable"].update(run_steps=steps, run_budget=_budget_for(db, run_id))
+    try:
+        with tracer.start_as_current_span("graph.invoke", record_exception=False, set_status_on_exception=False) as span:
+            span.set_attribute("run.id", run_id)
+            result = _graph.invoke(invoke_input, config)
+        interrupts = result.get("__interrupt__")
+        card = _card_from_interrupt(interrupts[0].value) if interrupts else _card_from_final_state(locked, result)
+    except RunStopped as exc:
+        db.rollback()
+        stopped = db.get(Run, run_id, with_for_update=True)
+        if stopped.status == expected:
+            stopped.status = RunStatus.STOPPED
+            log_event(db, stopped, "run_stopped", {"reason": str(exc)})
+        persist_steps(db, run_id, steps)
+        db.commit()
+        return TextCard(content=str(exc))
+    except Exception:
+        db.rollback()
+        persist_steps(db, run_id, steps)
+        db.commit()
+        raise
+
+    persist_steps(db, run_id, steps)
     db.commit()
-
-    interrupts = result.get("__interrupt__")
-    if interrupts:
-        return _card_from_interrupt(interrupts[0].value)
-
-    db.refresh(run)
-    return _card_from_final_state(run, result)
+    return card
 
 
 def start_run(
@@ -183,7 +214,8 @@ def start_run(
         "retrieved_policies": [],
         "status": RunStatus.GATHERING.value,
     }
-    card = _run_and_translate(db, run, initial_state)
+    db.commit()
+    card = _run_and_translate(db, run, initial_state, RunStatus.GATHERING)
     return run, card
 
 
@@ -191,7 +223,7 @@ def handle_message(db: Session, run: Run, message: str) -> Card:
     """Resumes a graph paused at await_message (mid-gathering clarifying loop)."""
     if run.status != RunStatus.GATHERING:
         raise ValueError(f"Run {run.id} is not awaiting a message (status={run.status})")
-    return _run_and_translate(db, run, Command(resume=message))
+    return _run_and_translate(db, run, Command(resume=message), RunStatus.GATHERING)
 
 
 def handle_field_patch(db: Session, run: Run, field: str, value) -> Card:
@@ -203,7 +235,7 @@ def handle_field_patch(db: Session, run: Run, field: str, value) -> Card:
     if run.status != RunStatus.GATHERING:
         raise ValueError(f"Run {run.id} is not accepting field edits (status={run.status})")
     resume_value = _FIELD_PATCH_PREFIX + json.dumps({"field": field, "value": value})
-    return _run_and_translate(db, run, Command(resume=resume_value))
+    return _run_and_translate(db, run, Command(resume=resume_value), RunStatus.GATHERING)
 
 
 def handle_approval_response(
@@ -213,5 +245,8 @@ def handle_approval_response(
     if run.status != RunStatus.AWAITING_APPROVAL:
         raise ValueError(f"Run {run.id} is not awaiting approval (status={run.status})")
     return _run_and_translate(
-        db, run, Command(resume={"approved": approved, "reason": reason, "approver_name": approver_name}),
+        db, run, Command(resume={
+            "approved": approved, "reason": reason, "approver_name": approver_name,
+            "authorization_run_id": run.id, "authorized_action": "finalize_request" if approved else "decline_request",
+        }), RunStatus.AWAITING_APPROVAL,
     )

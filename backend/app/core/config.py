@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     # below whenever Google deprecates it (404 with a "no longer available"
     # message names the replacement, same as it did for gemini-2.5-flash).
     llm_model: str = "gemini-3.6-flash"
+    llm_fallback_model: str = "gemini-4-neon"
+    llm_fallback_input_price_per_million_usd: float | None = None
+    llm_fallback_output_price_per_million_usd: float | None = None
+    provider_timeout_seconds: float = 15.0
+    llm_max_output_tokens: int = 2048
+    agent_max_steps: int = 48
+    agent_max_tokens: int = 40_000
     embedding_model: str = "models/gemini-embedding-001"
     # Published per-1M-token pricing, USD, confirmed against
     # ai.google.dev/gemini-api/docs/pricing on 2026-08-19 for gemini-3.6-flash
@@ -109,6 +116,10 @@ def validate_settings(settings: Settings) -> None:
         raise ConfigError("JWT_SECRET_KEY is a known placeholder value; set a unique random secret")
     if len(secret) < _MIN_JWT_SECRET_LENGTH:
         raise ConfigError(f"JWT_SECRET_KEY must be at least {_MIN_JWT_SECRET_LENGTH} characters")
+
+    if min(settings.provider_timeout_seconds, settings.llm_max_output_tokens,
+           settings.agent_max_steps, settings.agent_max_tokens) <= 0:
+        raise ConfigError("Provider timeouts and agent limits must be positive")
 
     for origin in parse_allowed_origins(settings.allowed_origins):
         if not _ORIGIN_PATTERN.match(origin):

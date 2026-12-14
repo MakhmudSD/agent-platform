@@ -16,7 +16,7 @@ export function stageIndexForStatus(status: string | null | undefined): number {
 }
 
 export function isTerminalStatus(status: string | null | undefined): boolean {
-  return status === "finalized" || status === "rejected";
+  return status === "finalized" || status === "rejected" || status === "stopped";
 }
 
 // A run's persisted `status` only advances once a WS "result" event lands

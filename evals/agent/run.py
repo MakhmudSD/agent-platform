@@ -114,11 +114,13 @@ def setup(fixtures):
     from app.db.models import Base, PolicyDoc
     from app.db.session import engine, SessionLocal
     from app.data.policy_docs.seed_docs import DOCS
+    from app.data.seed import migrate_run_stopped_status
     from app.services.embedding import embed_text
 
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
+    migrate_run_stopped_status()
     with SessionLocal() as db:
         if db.query(PolicyDoc).count() == 0:
             embed = vector if fixtures else embed_text
