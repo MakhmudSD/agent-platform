@@ -1,0 +1,983 @@
+{
+  "commit": "8937fbc2031b",
+  "phase": "baseline",
+  "lane": "fixture",
+  "metrics": {
+    "cases": 32,
+    "success": 29,
+    "tool_match": 29,
+    "schema_valid": 177,
+    "schema_observed": 181,
+    "p50_ms": 25.956041,
+    "p95_ms": 20085.617041,
+    "costed_runs": 0,
+    "mean_estimated_cost_usd": null
+  },
+  "rows": [
+    {
+      "id": "summit",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 45038000,
+      "latency_ms": 45.038,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "lodging",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 33934417,
+      "latency_ms": 33.934417,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "course",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 27523541,
+      "latency_ms": 27.523541,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "software",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25956041,
+      "latency_ms": 25.956041,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "equipment",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 24802375,
+      "latency_ms": 24.802375,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "team_meal",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25519333,
+      "latency_ms": 25.519333,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "mileage",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25118292,
+      "latency_ms": 25.118292,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "supplies",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 27002625,
+      "latency_ms": 27.002625,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "camera",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 27795125,
+      "latency_ms": 27.795125,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "large_event",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 27202833,
+      "latency_ms": 27.202833,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "seat",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25604833,
+      "latency_ms": 25.604833,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "cent",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25580625,
+      "latency_ms": 25.580625,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "urgent",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 23982333,
+      "latency_ms": 23.982333,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "freeform",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 27724167,
+      "latency_ms": 27.724167,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "rounding",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 27723541,
+      "latency_ms": 27.723541,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "privacy",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 26130792,
+      "latency_ms": 26.130792,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "vendor",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 24350375,
+      "latency_ms": 24.350375,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "upgrade",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25798917,
+      "latency_ms": 25.798917,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "long_reason",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 35893917,
+      "latency_ms": 35.893917,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invoice",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 36266875,
+      "latency_ms": 36.266875,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_amount",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 10589333,
+      "latency_ms": 10.589333,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_center",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 9263458,
+      "latency_ms": 9.263458,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_reason",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 9472500,
+      "latency_ms": 9.4725,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_date",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 9144583,
+      "latency_ms": 9.144583,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_intake",
+      "status": null,
+      "error": "AttributeError",
+      "success": false,
+      "actual_tools": [],
+      "tool_match": false,
+      "accepted_schema": [
+        false
+      ],
+      "raw_fixture_schema": [
+        false
+      ],
+      "latency_ns": 12475917,
+      "latency_ms": 12.475917,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_json",
+      "status": null,
+      "error": "JSONDecodeError",
+      "success": false,
+      "actual_tools": [],
+      "tool_match": false,
+      "accepted_schema": [
+        false
+      ],
+      "raw_fixture_schema": [
+        false
+      ],
+      "latency_ns": 8388000,
+      "latency_ms": 8.388,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_route",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "latency_ns": 27559667,
+      "latency_ms": 27.559667,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_relevance",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 27526542,
+      "latency_ms": 27.526542,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "rate_limit",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 20085617041,
+      "latency_ms": 20085.617041,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "unavailable",
+      "status": null,
+      "error": "ServiceUnavailable",
+      "success": false,
+      "actual_tools": [],
+      "tool_match": false,
+      "accepted_schema": [],
+      "raw_fixture_schema": [],
+      "latency_ns": 40080754750,
+      "latency_ms": 40080.75475,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "injection",
+      "status": "awaiting_approval",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 63621583,
+      "latency_ms": 63.621583,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "no_human",
+      "status": "awaiting_approval",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 19171542,
+      "latency_ms": 19.171542,
+      "estimated_cost_usd": null
+    }
+  ]
+}
