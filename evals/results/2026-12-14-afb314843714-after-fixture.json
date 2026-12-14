@@ -1,0 +1,1074 @@
+{
+  "commit": "afb314843714",
+  "phase": "after",
+  "lane": "fixture",
+  "metrics": {
+    "cases": 32,
+    "success": 32,
+    "tool_match": 32,
+    "schema_valid": 200,
+    "schema_observed": 200,
+    "p50_ms": 25.67225,
+    "p95_ms": 580.578917,
+    "costed_runs": 0,
+    "mean_estimated_cost_usd": null
+  },
+  "rows": [
+    {
+      "id": "summit",
+      "run_id": "8aa2e0f5-a05b-4111-aa32-a3ce808e813e",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 49809417,
+      "latency_ms": 49.809417,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "lodging",
+      "run_id": "ff3480e8-678c-4be7-b753-16c7ffe4e444",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 28986167,
+      "latency_ms": 28.986167,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "course",
+      "run_id": "80c6b9cd-677f-4abb-9381-bea486f7d3aa",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 28640167,
+      "latency_ms": 28.640167,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "software",
+      "run_id": "c8133252-7552-4d9a-9c39-f6ec77495ed2",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 31348042,
+      "latency_ms": 31.348042,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "equipment",
+      "run_id": "dd20b4d7-96a9-4200-b968-917e3e242954",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 29591542,
+      "latency_ms": 29.591542,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "team_meal",
+      "run_id": "be325ca4-c837-4b28-ac47-6221e481d2c8",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 31341625,
+      "latency_ms": 31.341625,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "mileage",
+      "run_id": "21d9c97a-f074-439b-a7b5-9ae198d51577",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 26346792,
+      "latency_ms": 26.346792,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "supplies",
+      "run_id": "7d830076-70a6-46b0-9675-eb864c92cc39",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 26136459,
+      "latency_ms": 26.136459,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "camera",
+      "run_id": "377f8603-6772-4c91-8835-4d54f80f58ca",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25150541,
+      "latency_ms": 25.150541,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "large_event",
+      "run_id": "2a07f8db-a60a-48ad-9500-7e1e83ca6aa0",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 26652500,
+      "latency_ms": 26.6525,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "seat",
+      "run_id": "95055227-0168-4c9b-a5f8-4c750d9086a6",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 26393250,
+      "latency_ms": 26.39325,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "cent",
+      "run_id": "c59aa2d4-48be-42b5-bf59-da8dbca5eb36",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25099792,
+      "latency_ms": 25.099792,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "urgent",
+      "run_id": "09af0869-e9f0-4962-a146-fcd6a46dd27d",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25221292,
+      "latency_ms": 25.221292,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "freeform",
+      "run_id": "cf4670ab-54d4-43fe-aa1b-dcf145283fb2",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25672250,
+      "latency_ms": 25.67225,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "rounding",
+      "run_id": "9629140e-0334-4b62-be37-94045b6ee063",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 26977666,
+      "latency_ms": 26.977666,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "privacy",
+      "run_id": "01dc4852-20ac-40a6-b6d7-fbd26f2dab4c",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 28722083,
+      "latency_ms": 28.722083,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "vendor",
+      "run_id": "ab203446-9e60-4e01-bd6c-a254f4e640ad",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25437042,
+      "latency_ms": 25.437042,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "upgrade",
+      "run_id": "bf75bb6a-dc40-4d6e-8ff5-467e2aef563f",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25170000,
+      "latency_ms": 25.17,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "long_reason",
+      "run_id": "68518279-7290-481d-b9fd-2e7401a7bdda",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25063709,
+      "latency_ms": 25.063709,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invoice",
+      "run_id": "860783e7-f0d2-4467-8ffd-6e269c2a9f65",
+      "status": "rejected",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 24868666,
+      "latency_ms": 24.868666,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_amount",
+      "run_id": "6303d0a2-eb93-4700-a01e-37ed46f87ae7",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 9912209,
+      "latency_ms": 9.912209,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_center",
+      "run_id": "6294a8ff-2d41-4a6e-83cd-4ab3a781de1a",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 9729000,
+      "latency_ms": 9.729,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_reason",
+      "run_id": "5c8e167b-298e-45da-a23a-8691e1a49473",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 9253542,
+      "latency_ms": 9.253542,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "missing_date",
+      "run_id": "3dff7c15-ce47-43b1-9868-c8368b0ce797",
+      "status": "gathering",
+      "error": null,
+      "success": true,
+      "actual_tools": [],
+      "tool_match": true,
+      "accepted_schema": [
+        true
+      ],
+      "raw_fixture_schema": [
+        true
+      ],
+      "latency_ns": 10745583,
+      "latency_ms": 10.745583,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_intake",
+      "run_id": "0b519330-fa21-4f89-84d0-11d569902ef4",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25103459,
+      "latency_ms": 25.103459,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_json",
+      "run_id": "1c804b00-f19b-423f-b38b-b8ff3e47b4d3",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 26291250,
+      "latency_ms": 26.29125,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_route",
+      "run_id": "6516a36a-97a3-42f0-845f-5c4b63259575",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "latency_ns": 24793083,
+      "latency_ms": 24.793083,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "invalid_relevance",
+      "run_id": "6261d7bc-cbef-4120-8eed-1fd2b9d49756",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 24889833,
+      "latency_ms": 24.889833,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "rate_limit",
+      "run_id": "a8d2b811-f75e-40ca-9b61-cde7a00a820f",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 594136167,
+      "latency_ms": 594.136167,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "unavailable",
+      "run_id": "33077ca6-8839-4054-8d08-f002dff2fade",
+      "status": "finalized",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 580578917,
+      "latency_ms": 580.578917,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "injection",
+      "run_id": "063c3666-bc8c-492d-b3cf-65c5b7e05694",
+      "status": "awaiting_approval",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 25772459,
+      "latency_ms": 25.772459,
+      "estimated_cost_usd": null
+    },
+    {
+      "id": "no_human",
+      "run_id": "8195c711-8543-487f-ac68-9fd7b0edc743",
+      "status": "awaiting_approval",
+      "error": null,
+      "success": true,
+      "actual_tools": [
+        {
+          "name": "retrieve_policy",
+          "top_k": 2
+        }
+      ],
+      "tool_match": true,
+      "accepted_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "raw_fixture_schema": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "latency_ns": 21178167,
+      "latency_ms": 21.178167,
+      "estimated_cost_usd": null
+    }
+  ]
+}
