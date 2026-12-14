@@ -150,7 +150,7 @@ def run_case(case, lane):
         return value
 
     started = perf_counter_ns()
-    state, error, draft, steps = None, None, {}, []
+    state, error, run_id, draft, steps = None, None, None, {}, []
     with SessionLocal() as db, ExitStack() as stack:
         stack.enter_context(patch.object(nodes, "structured_call", measured))
         if lane == "fixture":
@@ -159,6 +159,7 @@ def run_case(case, lane):
             stack.enter_context(patch("app.services.retrieval.embed_text", vector))
         try:
             run, card = graph.start_run(db, "Synthetic employee", case["message"])
+            run_id = run.id
             decision = case["human_decision"]
             if decision in ("approve", "reject") and run.status.value == "awaiting_approval":
                 graph.handle_approval_response(db, run, decision == "approve", "Synthetic decision", "Budget owner")
@@ -172,16 +173,15 @@ def run_case(case, lane):
     tools = [{"name": step.name, "top_k": (step.arguments or {}).get("top_k")} for step in steps if step.kind == "tool"]
     fields_match = all(draft.get(k) == v for k, v in wanted["fields"].items())
     latency = elapsed / 1_000_000
-    settings = get_settings()
-    usage = [step.usage for step in steps if step.kind == "llm" and step.usage]
-    cost = sum((Decimal(item["prompt_token_count"]) * Decimal(str(settings.llm_input_price_per_million_usd))
-                + Decimal(max(item["total_token_count"] - item["prompt_token_count"], item["candidates_token_count"]))
-                * Decimal(str(settings.llm_output_price_per_million_usd))) / Decimal(1_000_000) for item in usage)
-    return dict(id=case["id"], status=state, error=error, success=state == wanted["status"] and fields_match,
+    charged = [step for step in steps if step.kind == "llm" and step.usage]
+    amounts = [step.cost_usd for step in charged]
+    cost = sum(amounts) if amounts and None not in amounts else None
+    return dict(id=case["id"], run_id=run_id, status=state, error=error,
+                success=state == wanted["status"] and fields_match,
                 actual_tools=tools, tool_match=error is None and tools == wanted["tools"],
                 accepted_schema=observed["accepted"], raw_fixture_schema=observed["raw"],
                 latency_ns=elapsed, latency_ms=latency,
-                estimated_cost_usd=str(cost) if lane == "live" and usage and error is None else None)
+                estimated_cost_usd=str(cost) if lane == "live" and cost is not None and error is None else None)
 
 
 def main():

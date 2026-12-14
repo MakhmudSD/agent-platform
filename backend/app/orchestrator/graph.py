@@ -28,6 +28,7 @@ from typing import Callable
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
+from pydantic import BaseModel, Field, StrictBool
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from sqlalchemy import select
@@ -140,6 +141,11 @@ def _card_from_final_state(run: Run, result: dict) -> Card:
     raise ValueError(f"Graph completed without interrupting in unexpected status: {run.status}")
 
 
+class HumanDecision(BaseModel):
+    approved: StrictBool
+    reason: str | None = Field(default=None, max_length=1500)
+
+
 def _budget_for(db: Session, run_id: str) -> RunBudget:
     settings = get_settings()
     previous = db.execute(select(RunStep.kind, RunStep.usage).where(RunStep.run_id == run_id))
@@ -163,22 +169,21 @@ def _run_and_translate(db: Session, run: Run, invoke_input, expected: RunStatus)
     config = _config_for(db, locked)
     config["configurable"].update(run_steps=steps, run_budget=_budget_for(db, run_id))
     try:
-        with tracer.start_as_current_span("graph.invoke", record_exception=False, set_status_on_exception=False) as span:
+        # Roll back partial node writes while retaining the outer run lock.
+        with db.begin_nested(), tracer.start_as_current_span(
+            "graph.invoke", record_exception=False, set_status_on_exception=False,
+        ) as span:
             span.set_attribute("run.id", run_id)
             result = _graph.invoke(invoke_input, config)
-        interrupts = result.get("__interrupt__")
-        card = _card_from_interrupt(interrupts[0].value) if interrupts else _card_from_final_state(locked, result)
+            interrupts = result.get("__interrupt__")
+            card = _card_from_interrupt(interrupts[0].value) if interrupts else _card_from_final_state(locked, result)
     except RunStopped as exc:
-        db.rollback()
-        stopped = db.get(Run, run_id, with_for_update=True)
-        if stopped.status == expected:
-            stopped.status = RunStatus.STOPPED
-            log_event(db, stopped, "run_stopped", {"reason": str(exc)})
-        persist_steps(db, run_id, steps)
-        db.commit()
-        return TextCard(content=str(exc))
+        locked.status = RunStatus.STOPPED
+        log_event(db, locked, "run_stopped", {"reason": str(exc)})
+        card = TextCard(content=str(exc))
     except Exception:
-        db.rollback()
+        locked.status = RunStatus.STOPPED
+        log_event(db, locked, "run_stopped", {"reason": "The workflow could not finish."})
         persist_steps(db, run_id, steps)
         db.commit()
         raise
@@ -244,9 +249,10 @@ def handle_approval_response(
     """Resumes a graph paused at interrupt_for_approval."""
     if run.status != RunStatus.AWAITING_APPROVAL:
         raise ValueError(f"Run {run.id} is not awaiting approval (status={run.status})")
+    decision = HumanDecision(approved=approved, reason=reason)
     return _run_and_translate(
         db, run, Command(resume={
-            "approved": approved, "reason": reason, "approver_name": approver_name,
+            **decision.model_dump(), "approver_name": approver_name,
             "authorization_run_id": run.id, "authorized_action": "finalize_request" if approved else "decline_request",
         }), RunStatus.AWAITING_APPROVAL,
     )
