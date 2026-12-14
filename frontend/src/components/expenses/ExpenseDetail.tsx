@@ -45,18 +45,18 @@ export function ExpenseDetail({ record, role, onDecide, onRevise }: {
 
   return (
     <>
-      <div className="border-b border-hairline px-5 py-5 sm:px-7">
+      <div className="border-b border-hairline px-3.5 py-3 sm:px-5">
         <p className="text-sm font-medium text-accent-dark">{statusLabels[record.status]}</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{details.title}</h2>
+        <h2 className="mt-1 break-words text-xl font-semibold tracking-tight text-ink">{details.title}</h2>
         <p className="mt-1 text-sm text-text-secondary">{record.requester} · {details.kind === "conference" ? "Conference" : "Training"}</p>
       </div>
-      <div className="space-y-6 px-5 py-6 sm:px-7">
+      <div className="space-y-4 px-3.5 py-4 sm:px-5">
         {record.note && <p className="rounded-lg bg-[#F6EAE2] p-3 text-sm text-warning-strong">{record.note}</p>}
         {role === "requester" && record.status === "changes_requested" ? (
           <ExpenseForm initial={details} onSubmit={onRevise} />
         ) : (
           <>
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div><dt className="text-xs text-text-tertiary">Requested</dt><dd className="mt-1 text-lg font-semibold text-ink">{money.format(Number(details.amount))}</dd></div>
               <div><dt className="text-xs text-text-tertiary">Event date</dt><dd className="mt-1 text-sm font-medium text-ink">{details.event_date}</dd></div>
               <div><dt className="text-xs text-text-tertiary">Cost center</dt><dd className="mt-1 break-words text-sm font-medium text-ink">{details.cost_center}</dd></div>
@@ -67,7 +67,7 @@ export function ExpenseDetail({ record, role, onDecide, onRevise }: {
             </div>
           </>
         )}
-        <details className="rounded-xl border border-hairline bg-app p-4">
+        <details className="rounded-xl border border-hairline bg-app p-3">
           <summary className="cursor-pointer text-sm font-semibold text-ink">
             {policyLabel}
           </summary>
