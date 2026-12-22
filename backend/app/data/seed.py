@@ -41,19 +41,20 @@ def _migrate_runs_user_id() -> None:
 
 
 def _migrate_userrole_enum() -> None:
-    # Postgres enum types are append-only via ALTER TYPE -- create_all()
-    # doesn't touch an enum type that already exists, so REVIEWER (added
-    # after users already existed) would otherwise never become a valid
-    # value in the DB, even though it's in the Python UserRole enum.
-    # ALTER TYPE ... ADD VALUE can't run inside SQLAlchemy's normal
-    # (implicitly transactional) connection -- needs true autocommit.
-    # Not IF-NOT-EXISTS-safe on older Postgres, so catch "already exists"
-    # instead of trying to pre-check it.
-    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
-        try:
-            conn.execute(sql_text("ALTER TYPE userrole ADD VALUE 'REVIEWER'"))
-        except Exception:
-            pass
+    # PostgreSQL 12+ supports transactional ADD VALUE, provided the new value
+    # is not used until commit. Surface actual errors instead of hiding them.
+    with engine.begin() as conn:
+        conn.execute(sql_text("SET LOCAL lock_timeout = '5s'"))
+        conn.execute(sql_text("ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'REVIEWER'"))
+        labels = set(conn.execute(sql_text(
+            "SELECT enumlabel FROM pg_enum WHERE enumtypid = 'userrole'::regtype"
+        )).scalars())
+        expected = {role.name for role in UserRole}
+        if labels != expected:
+            raise RuntimeError(
+                f"userrole enum drift: missing={sorted(expected - labels)}, "
+                f"unexpected={sorted(labels - expected)}"
+            )
 
 
 def _migrate_runs_routed_to() -> None:

@@ -84,6 +84,11 @@ echo "PASS: identical schema/data dump after second fresh bootstrap, required me
 # Model a pre-notification-migration release without loading any real backup.
 psql_fixture() { "$pg/psql" -X -v ON_ERROR_STOP=1 -h "$work" -d "$1"; }
 psql_fixture ax_bootstrap <<'SQL'
+-- Recreate the pre-50e1d72 enum while users is still empty.
+ALTER TYPE userrole RENAME TO fixture_current_userrole;
+CREATE TYPE userrole AS ENUM ('REQUESTER','APPROVER','ADMIN');
+ALTER TABLE users ALTER COLUMN role TYPE userrole USING role::text::userrole;
+DROP TYPE fixture_current_userrole;
 ALTER TABLE notifications DROP COLUMN user_id, DROP COLUMN target_role, DROP COLUMN type;
 INSERT INTO users (id, email, name, password_hash, role)
 VALUES ('10000000-0000-0000-0000-000000000001', 'fixture@example.invalid', 'Fixture only', 'not-a-credential', 'REQUESTER');
@@ -105,6 +110,9 @@ cmp "$work/after.sql" "$work/repeat.sql"
 psql_fixture ax_bootstrap <<'SQL'
 DO $$
 BEGIN
+  IF NOT ('REVIEWER' = ANY(enum_range(NULL::userrole)::text[])) THEN
+    RAISE EXCEPTION 'Legacy reviewer enum was not migrated';
+  END IF;
   IF (SELECT count(*) FROM notifications) <> 5
      OR (SELECT count(*) FROM notifications WHERE
        (message LIKE 'Awaiting approval:%' AND type='needs_approval' AND target_role='approver' AND user_id IS NULL)
@@ -121,3 +129,12 @@ psql_fixture ax_rollback < "$work/before.sql" >/dev/null
 dump ax_rollback > "$work/restored.sql"
 cmp "$work/before.sql" "$work/restored.sql"
 echo "PASS: representative legacy notification upgrade, repeatability and exact pre-upgrade snapshot restore."
+psql_fixture ax_bootstrap <<'SQL'
+ALTER TYPE userrole ADD VALUE 'FIXTURE_UNEXPECTED_ROLE';
+SQL
+if seed > "$work/drift.log" 2>&1; then
+  echo "ERROR: bootstrap accepted unexpected userrole enum drift" >&2
+  exit 1
+fi
+grep -F "userrole enum drift: missing=[], unexpected=['FIXTURE_UNEXPECTED_ROLE']" "$work/drift.log" >/dev/null
+echo "PASS: bootstrap fails visibly on unexpected userrole enum drift."
