@@ -1,6 +1,7 @@
 """Record real FastAPI responses over a disposable Unix-socket PostgreSQL database."""
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID
@@ -46,7 +47,7 @@ for key, _, _ in identities:
 
 assert TestClient(app).get("/admin/users").status_code == 401
 for role in ("employee", "other", "finance", "budget"):
-    for path in ("users", "usage", "feedback"):
+    for path in ("users", "usage", "feedback", "expense-backlog"):
         assert clients[role].get(f"/admin/{path}").status_code == 403
 admins = clients["admin"].get("/admin/users").json()
 assert len(admins) == len(identities) and all("password_hash" not in user for user in admins)
@@ -110,6 +111,39 @@ with patch.object(llm.genai.GenerativeModel, "generate_content", side_effect=Ass
         })
     with patch.object(expenses, "structured_call", side_effect=TimeoutError("Synthetic")):
         assert clients["employee"].post("/expenses/suggest", json={"description": "Synthetic expense description"}).status_code == 503
+    # Request changes and resubmit from immutable snapshots using real API/database.
+    id3 = str(UUID(int=3))
+    path3 = f"/expenses/{id3}"
+    body3 = {"id": id3, "details": {**body["details"], "title": "Synthetic revised request", "amount": "3000.00"}}
+    original = clients["employee"].post("/expenses", json=body3)
+    assert original.status_code == 201
+    get_backlog = lambda: clients["admin"].get("/admin/expense-backlog").json()
+    assert [row["id"] for row in get_backlog()] == [id3], "completed requests must stay out"
+    assert get_backlog()[0]["responsible_role"] == "Budget Owner"
+    assert clients["budget"].post(path3 + "/commands", json={"action": "request_changes", "version": 1}).status_code == 409
+    returned = clients["budget"].post(path3 + "/commands", json={
+        "action": "request_changes", "version": 1, "note": "Add the mandatory course materials cost to the amount.",
+    })
+    assert returned.status_code == 200 and returned.json()["status"] == "changes_requested"
+    assert get_backlog()[0]["responsible_role"] == "Employee"
+    revised_details = {**body3["details"], "amount": "3000.01"}
+    command3 = {"action": "submit", "version": 2, "details": revised_details}
+    assert clients["other"].post(path3 + "/commands", json=command3).status_code == 404
+    assert clients["employee"].post(path3 + "/commands", json={"action": "submit", "version": 2}).status_code == 409
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: clients["employee"].post(path3 + "/commands", json=command3), (1, 2)))
+    assert sorted(r.status_code for r in results) == [200, 409]
+    saved = clients["employee"].get(path3).json()
+    assert saved["status"] == "finance" and saved["version"] == 3
+    assert get_backlog()[0]["responsible_role"] == "Finance"
+    assert [event["action"] for event in saved["timeline"]] == ["submit", "request_changes", "submit"]
+    assert saved["timeline"][0]["submitted_details"]["amount"] == "3000.00"
+    assert saved["timeline"][0]["policy_evidence"]["section"] == "2.1"
+    assert saved["timeline"][1]["note"] == "Add the mandatory course materials cost to the amount."
+    assert saved["timeline"][2]["submitted_details"]["amount"] == "3000.01"
+    assert saved["timeline"][2]["policy_evidence"]["section"] == "2.2"
+    assert clients["budget"].get(path3).status_code == 404
+    assert clients["finance"].get(path3).status_code == 200
     assert provider.call_count == 0
     assert clients["admin"].get("/admin/usage").json()["totals"]["calls"] == 0
     print(json.dumps(records, indent=2, ensure_ascii=False))

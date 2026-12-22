@@ -11,6 +11,13 @@ async function fixture(viewport) {
   page.setDefaultTimeout(6000);
   const calls = [];
   const sessions = [];
+  let backlogAttempts = 0;
+  let revision = false;
+  const submittedDetails = { title: "Replay revision", kind: "training", amount: "3000.00", event_date: "2027-02-12", cost_center: "ENG", justification: "Synthetic course cost." };
+  const oldEvidence = { title: "Fixture policy", version: "1.0", section: "2.1", excerpt: "Standard review.", outcome: "standard" };
+  const newEvidence = { ...oldEvidence, section: "2.2", excerpt: "Finance review.", outcome: "exception" };
+  const asked = { action: "request_changes", actor: "Budget Owner", note: "Add the mandatory course materials cost.", created_at: "2026-12-22T00:00:00Z" };
+  const initial = { action: "submit", actor: "Employee", note: null, created_at: "2026-12-22T00:00:00Z", submitted_details: submittedDetails, policy_evidence: oldEvidence };
   await page.route("**/*", (route) => {
     const { origin, pathname } = new URL(route.request().url());
     if (origin === app) return route.continue();
@@ -30,7 +37,32 @@ async function fixture(viewport) {
       return session ? session(answer, route) : answer(401, { detail: "Not authenticated" });
     }
     if (pathname === "/auth/login") return answer(200, user);
+    if (pathname === "/expenses/revision-fixture/commands") {
+      const body = route.request().postDataJSON();
+      assert.equal(body.action, "submit");
+      assert.equal(body.version, 2);
+      assert.equal(body.details.amount, "3000.01");
+      revision = true;
+    }
+    if (pathname === "/expenses/revision-fixture" || revision && pathname === "/expenses/revision-fixture/commands") {
+      const details = revision ? { ...submittedDetails, amount: "3000.01" } : submittedDetails;
+      return answer(200, {
+        id: "revision-fixture", requester: "Fixture Employee", version: revision ? 3 : 2,
+        status: revision ? "finance" : "changes_requested", note: revision ? null : asked.note,
+        details, evidence: revision ? newEvidence : oldEvidence,
+        timeline: revision ? [initial, asked, { ...initial, submitted_details: details, policy_evidence: newEvidence }] : [initial, asked],
+      });
+    }
     if (pathname.startsWith("/expenses/")) return answer(404, { detail: "Synthetic expense missing" });
+    if (pathname === "/admin/expense-backlog") {
+      backlogAttempts += 1;
+      if (backlogAttempts === 1) return answer(503, { detail: "Synthetic backlog outage" });
+      return answer(200, [{
+        id: "pending-fixture", title: "Synthetic training revision", requester: "Fixture Employee",
+        stage: "changes_requested", responsible_role: "Employee",
+        stage_started_at: new Date(Date.now() - 25 * 3600 * 1000).toISOString(),
+      }]);
+    }
     if (pathname === "/admin/usage") return answer(503, { detail: "No synthetic usage report" });
     return answer(200, []);
   });
@@ -112,6 +144,17 @@ try {
   await deep.page.waitForURL("**/workspace");
   await deep.page.close();
 
+  const revise = await fixture();
+  revise.sessions.push((answer) => answer(200, user));
+  await revise.page.goto(app + "/workspace?expense=revision-fixture");
+  await revise.page.getByLabel("Amount (USD)").fill("3000.01");
+  await revise.page.getByRole("button", { name: "Resubmit request" }).click();
+  await revise.page.getByText("Waiting for Finance", { exact: true }).waitFor();
+  await revise.page.getByText(/\$3,000.00 · Policy § 2.1/).waitFor();
+  await revise.page.getByText(/\$3,000.01 · Policy § 2.2/).waitFor();
+  await revise.page.getByText("Add the mandatory course materials cost.", { exact: true }).waitFor();
+  await revise.page.close();
+
   const admin = await fixture();
   admin.sessions.push(
     (_answer, route) => route.abort("failed"),
@@ -122,6 +165,17 @@ try {
   await admin.page.getByRole("button", { name: "Try again" }).click();
   await admin.page.getByRole("navigation").first().waitFor({ state: "attached" });
   assert.equal(new URL(admin.page.url()).pathname, "/admin");
+  assert.equal(admin.calls.some((call) => call.pathname === "/admin/expense-backlog"), false);
+  await admin.page.getByRole("link", { name: "Expense backlog" }).click();
+  await admin.page.getByRole("heading", { name: "Expense backlog" }).waitFor();
+  await admin.page.getByRole("alert").filter({ hasText: "Couldn’t load the expense backlog" }).waitFor();
+  await admin.page.getByRole("button", { name: "Try again" }).click();
+  const backlog = admin.page.getByRole("table", { name: "Unresolved expense requests" });
+  await backlog.getByRole("rowheader", { name: /Synthetic training revision/ }).waitFor();
+  await backlog.getByText("Employee", { exact: true }).waitFor();
+  await backlog.getByText("1d 1h", { exact: true }).waitFor();
+  assert.equal(admin.calls.filter((call) => call.pathname === "/admin/expense-backlog").length, 2);
+  await admin.page.close();
   console.log("PASS: desktop/mobile no-account tour, zero API calls on public pages, session 401/503, retry, and protected role routing");
 } finally {
   await browser.close();

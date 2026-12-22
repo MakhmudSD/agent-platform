@@ -40,6 +40,8 @@ class TimelineEntry(BaseModel):
     actor: str
     note: str | None
     created_at: datetime
+    submitted_details: ExpenseDetails | None = None
+    policy_evidence: PolicyEvidence | None = None
 
 
 class ExpenseRecord(ExpenseView):
@@ -53,6 +55,37 @@ _DATABASE_STATUS = {
     "approved": (RunStatus.FINALIZED, "approver"),
     "declined": (RunStatus.REJECTED, "approver"),
 }
+
+
+# Display labels describe the queue owning the current stage, not an assigned person.
+_PENDING_ROLES = {
+    "budget_owner": "Budget Owner",
+    "finance": "Finance",
+    "changes_requested": "Employee",
+}
+
+
+class ExpenseBacklogRow(BaseModel):
+    id: UUID
+    title: str
+    requester: str
+    stage: Status
+    responsible_role: str
+    stage_started_at: datetime
+
+
+def expense_backlog(db: Session) -> list[ExpenseBacklogRow]:
+    # Reuse the same status mapping as commands. Filtering in SQL before the
+    # limit prevents completed requests from hiding older pending items.
+    active_statuses = {_DATABASE_STATUS[stage][0] for stage in _PENDING_ROLES}
+    runs = db.scalars(select(Run).where(
+        Run.workflow_type == WORKFLOW, Run.status.in_(active_statuses),
+    ).order_by(Run.updated_at.asc(), Run.id.asc()).limit(100))
+    return [ExpenseBacklogRow(
+        id=run.id, title=run.draft["details"]["title"], requester=run.requester_name,
+        stage=run.draft["expense_status"], responsible_role=_PENDING_ROLES[run.draft["expense_status"]],
+        stage_started_at=run.updated_at,
+    ) for run in runs if run.draft.get("expense_status") in _PENDING_ROLES]
 
 
 def _visible_runs(user: User):

@@ -100,7 +100,16 @@ export type Expense = {
   updated_at: string;
 };
 export type ExpenseRecord = Expense & {
-  timeline: { action: ExpenseAction | "submit"; actor: string; note: string | null; created_at: string }[];
+  timeline: { action: ExpenseAction | "submit"; actor: string; note: string | null; created_at: string; submitted_details?: ExpenseDetails | null; policy_evidence?: Expense["evidence"] | null }[];
+};
+
+export type ExpenseBacklogRow = {
+  id: string;
+  title: string;
+  requester: string;
+  stage: ExpenseStatus;
+  responsible_role: string;
+  stage_started_at: string;
 };
 
 export type Attachment = { filename: string; url: string; size: number };
@@ -219,6 +228,7 @@ export const api = {
 
   listNotifications: () => get<Notification[]>("/notifications"),
 
+  getExpenseBacklog: () => get<ExpenseBacklogRow[]>("/admin/expense-backlog"),
   listUsers: () => get<AdminUser[]>("/admin/users"),
 
   createUser: (email: string, name: string, password: string, role: Role) =>
