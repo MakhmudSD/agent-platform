@@ -59,6 +59,11 @@ async function fixture(viewport) {
     if (pathname === "/admin/expense-backlog") {
       backlogAttempts += 1;
       if (backlogAttempts === 1) return answer(503, { detail: "Synthetic backlog outage" });
+      if (backlogAttempts === 3) return answer(200, Array.from({ length: 100 }, (_, index) => ({
+        id: `pending-fixture-${index}`, title: `Pending expense ${index + 1}`, requester: "Fixture Employee",
+        stage: "budget_owner", responsible_role: "Budget Owner",
+        stage_entered_at: new Date(Date.now() - (100 - index) * 3600 * 1000).toISOString(),
+      })));
       return secondBacklog.then(() => answer(200, [{
         id: "pending-fixture", title: "Synthetic training revision", requester: "Fixture Employee",
         stage: "changes_requested", responsible_role: "Employee",
@@ -192,6 +197,13 @@ try {
   const legacy = backlog.getByRole("row").filter({ hasText: "Unverified legacy stage" });
   assert.equal(await legacy.getByText("Unknown", { exact: true }).count(), 2);
   assert.equal(admin.calls.filter((call) => call.pathname === "/admin/expense-backlog").length, 2);
+  const capWarning = admin.page.getByRole("status").filter({ hasText: "Showing 100 unresolved requests" });
+  assert.equal(await capWarning.count(), 0);
+  await admin.page.getByRole("button", { name: "Refresh backlog" }).click();
+  await capWarning.waitFor();
+  await capWarning.getByText(/including those with unknown stage age, may not be shown/).waitFor();
+  assert.equal(await backlog.getByRole("rowheader").count(), 100);
+  assert.equal(admin.calls.filter((call) => call.pathname === "/admin/expense-backlog").length, 3);
   await admin.page.close();
   console.log("PASS: desktop/mobile no-account tour, zero API calls on public pages, session 401/503, retry, and protected role routing");
 } finally {
