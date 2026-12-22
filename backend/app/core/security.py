@@ -53,7 +53,7 @@ def create_run_socket_ticket(user_id: str) -> str:
 def decode_session_token(token: str, *, purpose: str | None = None) -> dict | None:
     settings = get_settings()
     try:
-        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[_JWT_ALGORITHM])
-        return payload if payload.get("purpose") == purpose else None
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[_JWT_ALGORITHM], options={"require": ["sub", "exp"]})
+        return payload if isinstance(payload.get("sub"), str) and payload["sub"].strip() and payload.get("purpose") == purpose else None
     except jwt.PyJWTError:
         return None

@@ -109,14 +109,10 @@ class WebSocketTests(unittest.TestCase):
         return self.client.websocket_connect("/ws/runs", headers=headers)
 
     def assert_not_authenticated(self, **kwargs):
-        with self.connect(**kwargs) as ws:
-            # Probe first: if the server wrongly accepted us it answers this
-            # instead of blocking forever, so a regression fails, not hangs.
-            ws.send_json({"action": "probe"})
-            self.assertEqual(ws.receive_json(), {"type": "error", "detail": "Not authenticated"})
-            with self.assertRaises(WebSocketDisconnect) as ctx:
-                ws.receive_json()
-            self.assertEqual(ctx.exception.code, 1008)
+        with self.assertRaises(WebSocketDisconnect) as ctx:
+            with self.connect(**kwargs):
+                self.fail("Unauthorized WebSocket handshake must not complete")
+        self.assertEqual(ctx.exception.code, 1008)
 
     # --- Origin ---
     def test_untrusted_origin_rejected_before_accept(self):

@@ -5,7 +5,7 @@ from google.api_core.exceptions import GoogleAPIError
 from app.core.config import get_settings
 from app.core.run_limits import RunStopped
 from app.core.run_trace import trace_step
-from app.services.llm import _ensure_configured
+from app.services.llm import _ensure_configured, PROVIDER_AUTH_ERRORS, provider_authorization_error
 from app.services.provider_retry import TRANSIENT, retry_transient
 
 _EMBEDDING_DIM = 1536
@@ -27,5 +27,7 @@ def embed_text(text: str) -> list[float]:
 
     try:
         return retry_transient(request)
+    except PROVIDER_AUTH_ERRORS as error:
+        raise provider_authorization_error(error) from None
     except (*TRANSIENT, GoogleAPIError):
         raise RunStopped("Policy search is unavailable because its embedding provider did not respond.") from None

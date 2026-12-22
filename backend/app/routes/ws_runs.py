@@ -157,16 +157,15 @@ async def runs_ws(ws: WebSocket) -> None:
         logger.warning("Rejected WebSocket handshake from an origin not in ALLOWED_ORIGINS")
         await ws.close(code=1008)
         return
-    await ws.accept(subprotocol="ax-run" if "ax-run" in ws.scope.get("subprotocols", []) else None)
     auth_db = SessionLocal()
     try:
         user = _authenticate(ws, auth_db)
     finally:
         auth_db.close()
     if user is None:
-        await ws.send_json({"type": "error", "detail": "Not authenticated"})
         await ws.close(code=1008)
         return
+    await ws.accept(subprotocol="ax-run" if "ax-run" in ws.scope.get("subprotocols", []) else None)
 
     try:
         while True:
