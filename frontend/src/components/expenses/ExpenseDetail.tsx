@@ -53,7 +53,10 @@ export function ExpenseDetail({ record, role, onDecide, onRevise }: {
       <div className="space-y-4 px-3.5 py-4 sm:px-5">
         {record.note && <p className="rounded-lg bg-[#F6EAE2] p-3 text-sm text-warning-strong">{record.note}</p>}
         {role === "requester" && record.status === "changes_requested" ? (
-          <ExpenseForm initial={details} onSubmit={onRevise} />
+          <>
+            <p className="text-sm text-text-secondary">Update the requested details and resubmit. AX checks the policy again and keeps the earlier decision in the history.</p>
+            <ExpenseForm initial={details} onSubmit={onRevise} />
+          </>
         ) : (
           <>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -111,6 +114,9 @@ export function ExpenseDetail({ record, role, onDecide, onRevise }: {
               <li key={`${entry.created_at}-${index}`} className="border-l border-hairline pl-3 text-sm">
                 <p className="font-medium text-ink">{actionLabels[entry.action]} · {entry.actor}</p>
                 <time className="text-xs text-text-tertiary" dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString()}</time>
+                {entry.submitted_details && entry.policy_evidence && <p className="mt-1 text-text-secondary">
+                  {money.format(Number(entry.submitted_details.amount))} · Policy § {entry.policy_evidence.section}, v{entry.policy_evidence.version}
+                </p>}
                 {entry.note && <p className="break-words text-text-secondary">{entry.note}</p>}
               </li>
             ))}

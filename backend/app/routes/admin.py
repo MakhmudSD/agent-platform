@@ -24,8 +24,14 @@ from app.core.security import hash_password
 from app.db.models import Run, RunEvent, RunFeedback, User, UserRole
 from app.db.session import get_db
 from app.orchestrator.audit import notify
+from app.services.expenses import ExpenseBacklogRow, expense_backlog
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/expense-backlog", response_model=list[ExpenseBacklogRow])
+def list_expense_backlog(user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    return expense_backlog(db)
 
 
 def _user_out(u: User) -> dict:

@@ -1,6 +1,7 @@
 """Record real FastAPI responses over a disposable Unix-socket PostgreSQL database."""
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID
@@ -16,7 +17,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.security import hash_password
-from app.db.models import Base, User, UserRole
+from app.db.models import Base, Notification, User, UserRole
 from app.db.session import engine, SessionLocal
 from app.routes import admin, auth, expenses
 from app.services import llm
@@ -46,7 +47,7 @@ for key, _, _ in identities:
 
 assert TestClient(app).get("/admin/users").status_code == 401
 for role in ("employee", "other", "finance", "budget"):
-    for path in ("users", "usage", "feedback"):
+    for path in ("users", "usage", "feedback", "expense-backlog"):
         assert clients[role].get(f"/admin/{path}").status_code == 403
 admins = clients["admin"].get("/admin/users").json()
 assert len(admins) == len(identities) and all("password_hash" not in user for user in admins)
@@ -110,6 +111,128 @@ with patch.object(llm.genai.GenerativeModel, "generate_content", side_effect=Ass
         })
     with patch.object(expenses, "structured_call", side_effect=TimeoutError("Synthetic")):
         assert clients["employee"].post("/expenses/suggest", json={"description": "Synthetic expense description"}).status_code == 503
+    # Request changes and resubmit from immutable snapshots using real API/database.
+    id3 = str(UUID(int=3))
+    path3 = f"/expenses/{id3}"
+    body3 = {"id": id3, "details": {**body["details"], "title": "Synthetic revised request", "amount": "3000.00"}}
+    original = clients["employee"].post("/expenses", json=body3)
+    assert original.status_code == 201
+    get_backlog = lambda: clients["admin"].get("/admin/expense-backlog").json()
+    assert [row["id"] for row in get_backlog()] == [id3], "completed requests must stay out"
+    assert get_backlog()[0]["responsible_role"] == "Budget Owner"
+    assert clients["budget"].post(path3 + "/commands", json={"action": "request_changes", "version": 1}).status_code == 409
+    returned = clients["budget"].post(path3 + "/commands", json={
+        "action": "request_changes", "version": 1, "note": "Add the mandatory course materials cost to the amount.",
+    })
+    assert returned.status_code == 200 and returned.json()["status"] == "changes_requested"
+    assert get_backlog()[0]["responsible_role"] == "Employee"
+    revised_details = {**body3["details"], "amount": "3000.01"}
+    command3 = {"action": "submit", "version": 2, "details": revised_details}
+    assert returned.json()["version"] == command3["version"]
+    for hidden_role in ("other", "budget", "finance"):
+        assert clients[hidden_role].get(path3).status_code == 404
+        assert clients[hidden_role].post(path3 + "/commands", json=command3).status_code == 404
+    admin_current = clients["admin"].get(path3)
+    assert admin_current.status_code == 200 and admin_current.json()["version"] == command3["version"]
+    denied_admin = clients["admin"].post(path3 + "/commands", json=command3)
+    assert denied_admin.status_code == 409
+    assert denied_admin.json()["detail"] == "This action is unavailable for the current request and role."
+    assert clients["employee"].get(path3).json()["timeline"] == returned.json()["timeline"]
+    assert clients["employee"].post(path3 + "/commands", json={"action": "submit", "version": 2}).status_code == 409
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: clients["employee"].post(path3 + "/commands", json=command3), (1, 2)))
+    assert sorted(r.status_code for r in results) == [200, 409]
+    saved = clients["employee"].get(path3).json()
+    assert saved["status"] == "finance" and saved["version"] == 3
+    assert get_backlog()[0]["responsible_role"] == "Finance"
+    revision_history = []
+    for event, state in zip(saved["timeline"], [original.json(), returned.json(), saved], strict=True):
+        details = event["submitted_details"]
+        policy = event["policy_evidence"]
+        revision_history.append({
+            "action": event["action"], "actor": event["actor"], "status": state["status"], "note": event["note"],
+            "amount": details["amount"] if details else None, "section": policy["section"] if policy else None,
+        })
+    records.append({
+        "id": "revision", "title": saved["details"]["title"], "amount": original.json()["details"]["amount"],
+        "revised_amount": saved["details"]["amount"], "kind": saved["details"]["kind"], "route": original.json()["status"],
+        "evidence": original.json()["evidence"], "history": revision_history, "blocked_attempt": None,
+    })
+    assert [event["action"] for event in saved["timeline"]] == ["submit", "request_changes", "submit"]
+    assert saved["timeline"][0]["submitted_details"]["amount"] == "3000.00"
+    assert saved["timeline"][0]["policy_evidence"]["section"] == "2.1"
+    assert saved["timeline"][1]["note"] == "Add the mandatory course materials cost to the amount."
+    assert saved["timeline"][2]["submitted_details"]["amount"] == "3000.01"
+    assert saved["timeline"][2]["policy_evidence"]["section"] == "2.2"
+    assert clients["budget"].get(path3).status_code == 404
+    assert clients["finance"].get(path3).status_code == 200
+    assert clients["finance"].post(path3 + "/commands", json=command3).status_code == 409
+    assert clients["admin"].post(path3 + "/commands", json={**command3, "version": 3}).status_code == 409
+    assert clients["admin"].post(path3 + "/commands", json={"action": "approve", "version": 3}).status_code == 409
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 1}).status_code == 404
+    with SessionLocal() as db:
+        assert db.query(Notification).filter_by(run_id=id3, type="needs_review").count() == 1
+
+    cleared = clients["finance"].post(path3 + "/commands", json={
+        "action": "resolve_exception", "version": 3, "note": "Finance cleared only the prior amount.",
+    })
+    assert cleared.status_code == 200 and cleared.json()["status"] == "budget_owner"
+    returned_again = clients["budget"].post(path3 + "/commands", json={
+        "action": "request_changes", "version": 4, "note": "Remove the optional purchase.",
+    })
+    assert returned_again.status_code == 200 and get_backlog()[0]["responsible_role"] == "Employee"
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 4}).status_code == 404
+    downward = clients["employee"].post(path3 + "/commands", json={
+        "action": "submit", "version": 5, "details": {**revised_details, "amount": "2999.00"},
+    })
+    assert downward.status_code == 200
+    lower = downward.json()
+    assert lower["status"] == "budget_owner" and lower["evidence"]["section"] == "2.1"
+    assert lower["finance_note"] is None and lower["version"] == 6
+    assert [(event["submitted_details"]["amount"], event["policy_evidence"]["section"])
+            for event in lower["timeline"] if event["action"] == "submit"] == [
+        ("3000.00", "2.1"), ("3000.01", "2.2"), ("2999.00", "2.1"),
+    ]
+    assert "Finance cleared only the prior amount." in [event["note"] for event in lower["timeline"]]
+    assert [row["id"] for row in get_backlog()] == [id3]
+    assert get_backlog()[0]["responsible_role"] == "Budget Owner"
+    assert clients["finance"].get(path3).status_code == 404
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 4}).status_code == 409
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 6}).status_code == 200
+    assert clients["employee"].post(path3 + "/commands", json={**command3, "version": 7}).status_code == 409
+    assert clients["budget"].post(path3 + "/commands", json={
+        "action": "request_changes", "version": 7, "note": "Cannot reopen a terminal decision.",
+    }).status_code == 409
+    assert get_backlog() == []
+    # An increase that remains above policy threshold cannot reuse Finance clearance.
+    id4 = str(UUID(int=4))
+    path4 = f"/expenses/{id4}"
+    over_details = {**body3["details"], "amount": "3200.00"}
+    over = clients["employee"].post("/expenses", json={"id": id4, "details": over_details})
+    assert over.status_code == 201 and over.json()["status"] == "finance"
+    prior_approval = clients["finance"].post(path4 + "/commands", json={
+        "action": "resolve_exception", "version": 1, "note": "Finance cleared only the original $3,200.",
+    })
+    assert prior_approval.status_code == 200 and prior_approval.json()["status"] == "budget_owner"
+    change = clients["budget"].post(path4 + "/commands", json={
+        "action": "request_changes", "version": 2, "note": "Include the additional registration cost.",
+    })
+    assert change.status_code == 200 and change.json()["status"] == "changes_requested"
+    higher = clients["employee"].post(path4 + "/commands", json={
+        "action": "submit", "version": 3, "details": {**over_details, "amount": "3600.00"},
+    })
+    assert higher.status_code == 200
+    higher_record = higher.json()
+    assert higher_record["status"] == "finance" and higher_record["version"] == 4
+    assert higher_record["finance_note"] is None
+    assert higher_record["timeline"][:-1] == change.json()["timeline"]
+    assert [(event["submitted_details"]["amount"], event["policy_evidence"]["section"])
+            for event in higher_record["timeline"] if event["action"] == "submit"] == [
+        ("3200.00", "2.2"), ("3600.00", "2.2"),
+    ]
+    assert higher_record["timeline"][1]["note"] == "Finance cleared only the original $3,200."
+    assert clients["budget"].post(path4 + "/commands", json={"action": "approve", "version": 4}).status_code == 404
+    assert [(row["id"], row["responsible_role"]) for row in get_backlog()] == [(id4, "Finance")]
     assert provider.call_count == 0
     assert clients["admin"].get("/admin/usage").json()["totals"]["calls"] == 0
     print(json.dumps(records, indent=2, ensure_ascii=False))

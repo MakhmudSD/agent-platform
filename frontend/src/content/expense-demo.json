@@ -67,5 +67,47 @@
       "before": "Finance handoff",
       "http_status": 404
     }
+  },
+  {
+    "id": "revision",
+    "title": "Synthetic revised request",
+    "amount": "3000.00",
+    "revised_amount": "3000.01",
+    "kind": "training",
+    "route": "budget_owner",
+    "evidence": {
+      "title": "Conference and Training Pre-approval Policy",
+      "version": "1.0",
+      "section": "2.1",
+      "excerpt": "Conference and training purchases up to and including $3,000 USD require budget owner approval before booking.",
+      "outcome": "standard"
+    },
+    "history": [
+      {
+        "action": "submit",
+        "actor": "Employee",
+        "status": "budget_owner",
+        "note": null,
+        "amount": "3000.00",
+        "section": "2.1"
+      },
+      {
+        "action": "request_changes",
+        "actor": "Budget Owner",
+        "status": "changes_requested",
+        "note": "Add the mandatory course materials cost to the amount.",
+        "amount": null,
+        "section": null
+      },
+      {
+        "action": "submit",
+        "actor": "Employee",
+        "status": "finance",
+        "note": null,
+        "amount": "3000.01",
+        "section": "2.2"
+      }
+    ],
+    "blocked_attempt": null
   }
 ]

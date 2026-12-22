@@ -48,7 +48,9 @@ see the incident writeup below.
   last admin), all requests across every account, real per-node/per-day
   token usage and cost (USD + KRW, derived from actual `token_usage`
   events, not estimated), and conversation feedback (thumbs up/down with
-  admin replies that notify the original rater).
+  admin replies that notify the original rater). The read-only Expense backlog
+  shows the oldest unresolved record update first, the responsible role, and update age
+  at the last refresh. No polling, assignment, or reminders are added.
 - Every role gets a notification feed, per-type notification preferences,
   a per-agent "user guide" explainer (modal + standalone `/help` page), and
   folder-based conversation organization.
