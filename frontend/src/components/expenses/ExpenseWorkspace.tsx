@@ -30,15 +30,17 @@ export function ExpenseWorkspace() {
   useEffect(() => {
     if (!user) return;
     let current = true;
+    let latestRequest = 0;
     async function updateQueue() {
+      const request = ++latestRequest;
       try {
         const items = await api.listExpenses();
-        if (current) {
+        if (current && request === latestRequest) {
           setRecords(items);
           setQueueError("");
         }
       } catch {
-        if (current) setQueueError("The request list could not be loaded.");
+        if (current && request === latestRequest) setQueueError("Could not refresh requests. Try again.");
       }
     }
     updateQueue();
@@ -106,15 +108,17 @@ export function ExpenseWorkspace() {
         <div className="grid items-start gap-3 lg:grid-cols-[minmax(210px,272px)_minmax(0,1fr)]">
           <section aria-label={title} className={`overflow-hidden rounded-xl border border-hairline bg-surface ${hasDetail ? "hidden lg:block" : ""}`}>
             <div className="flex items-center justify-between gap-2 border-b border-hairline px-3 py-2">
-              <h2 className="font-semibold">{employee ? "Requests" : "Queue"} {records && <span className="ml-1 text-sm font-normal text-text-tertiary">{list.length}</span>}</h2>
+              <h2 className="font-semibold">{employee ? "Requests" : "Queue"} {records && !queueError && <span className="ml-1 text-sm font-normal text-text-tertiary">{list.length}</span>}</h2>
               <button className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary hover:bg-neutral-fill"
                 type="button" aria-label="Refresh requests" onClick={() => setReload((value) => value + 1)}>
                 <Icon name="refresh" size={17} />
               </button>
             </div>
-            {queueError && <p role="alert" className="p-4 text-sm text-warning-strong">{queueError}</p>}
+            {queueError && <p role="alert" className="p-4 text-sm text-warning-strong">
+              {queueError}{list.length > 0 && " Showing the last loaded requests."}
+            </p>}
             {!records && !queueError && <p role="status" className="p-4 text-sm text-text-secondary">Loading requests…</p>}
-            {records && list.length === 0 && <p className="p-4 text-sm text-text-secondary">{employee ? "Your submitted expenses will appear here." : "Your queue is clear."}</p>}
+            {records && !queueError && list.length === 0 && <p className="p-4 text-sm text-text-secondary">{employee ? "Your submitted expenses will appear here." : "Your queue is clear."}</p>}
             <ul className="divide-y divide-hairline">
               {list.map((item) => (
                 <li key={item.id}>
