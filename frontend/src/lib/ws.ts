@@ -21,15 +21,18 @@ export type RunAction =
   | { action: "field_patch"; run_id: string; field: string; value: unknown }
   | { action: "approval"; run_id: string; approved: boolean; reason?: string };
 
-// One long-lived connection for the whole tab, matching the backend's
-// "client sends one action at a time" contract in routes/ws_runs.py --
-// actions are never sent concurrently, so a single socket is enough.
+// Cookie mode uses one long-lived connection; proxy mode obtains a new
+// short-lived authenticated ticket for each action. Never replay an action
+// on disconnect: the server may already have committed it.
 export class RunSocket {
   private ws?: WebSocket;
   private queued: string[] = [];
   private intentionalClose = false;
   private disconnected = false;
   private onDisconnect?: () => void;
+  private open: (ticket?: string) => void;
+  private markDisconnected: () => void;
+  private pending = false;
 
   // onDisconnect fires for a real drop (backend restart, network blip,
   // sleep/wake) -- not for the close() this class's own caller triggers on
@@ -38,25 +41,39 @@ export class RunSocket {
   // "Working..." forever and no error surfaced.
   constructor(onEvent: (event: LiveEvent) => void, onDisconnect?: () => void) {
     this.onDisconnect = onDisconnect;
-    const disconnected = () => {
+    this.markDisconnected = () => {
       if (this.intentionalClose || this.disconnected) return;
       this.disconnected = true;
       this.queued = [];
+      this.pending = false;
       onDisconnect?.();
     };
-    const open = (ticket?: string) => {
-      if (this.intentionalClose) return;
+    this.open = (ticket?: string) => {
+      if (this.intentionalClose || this.disconnected) return;
       const socket = new WebSocket(WS_URL, ticket ? ["ax-run", ticket] : undefined);
       this.ws = socket;
       socket.onopen = () => {
         this.queued.forEach((msg) => socket.send(msg));
         this.queued = [];
       };
-      socket.onmessage = (e) => onEvent(JSON.parse(e.data));
-      socket.onclose = socket.onerror = disconnected;
+      socket.onmessage = (e) => {
+        if (this.ws !== socket) return;
+        const event: LiveEvent = JSON.parse(e.data);
+        if (USE_API_PROXY && (event.type === "result" || event.type === "error")) {
+          // A ticket is valid for only 30s. Retire the completed connection
+          // before reporting the terminal event; the next action fetches a
+          // fresh ticket, even if this one is not expired yet.
+          this.ws = undefined;
+          this.pending = false;
+          socket.close();
+        }
+        onEvent(event);
+      };
+      socket.onclose = socket.onerror = () => {
+        if (this.ws === socket) this.markDisconnected();
+      };
     };
-    if (USE_API_PROXY) api.getRunSocketTicket().then(({ ticket }) => open(ticket)).catch(disconnected);
-    else open();
+    if (!USE_API_PROXY) this.open();
   }
 
   send(action: RunAction) {
@@ -64,6 +81,13 @@ export class RunSocket {
     if (this.ws && this.ws.readyState > WebSocket.OPEN) return false;
 
     const payload = JSON.stringify(action);
+    if (USE_API_PROXY) {
+      if (this.pending) return false;
+      this.pending = true;
+      this.queued.push(payload);
+      api.getRunSocketTicket().then(({ ticket }) => this.open(ticket)).catch(this.markDisconnected);
+      return true;
+    }
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(payload);
     } else {

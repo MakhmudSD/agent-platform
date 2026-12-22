@@ -22,6 +22,10 @@ from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
+from sqlalchemy import create_engine, inspect  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+from app.db.models import User, UserRole  # noqa: E402
 
 from app.core.config import (  # noqa: E402
     CORS_ALLOW_HEADERS,
@@ -204,6 +208,69 @@ class WebSocketTests(unittest.TestCase):
                 ws.send_json({"action": "start", "message": "Synthetic"})
                 self.assertIn("Requires role", ws.receive_json()["detail"])
             dispatch.assert_not_called()
+
+    def test_expired_open_socket_rejects_next_action_for_cookie_and_ticket(self):
+        for purpose in (None, "run_socket"):
+            with self.subTest(purpose=purpose):
+                token = self.token() if purpose is None else security.create_run_socket_ticket("u1")
+                claims = security.decode_session_token(token, purpose=purpose)
+                expires = int(claims["exp"])
+                ticket_connection = self.client.websocket_connect(
+                    "/ws/runs", headers={"origin": TRUSTED}, subprotocols=["ax-run", token],
+                ) if purpose else self.connect(cookie=token)
+                clock = mock.Mock(return_value=expires - 1)
+                card = SimpleNamespace(model_dump=lambda: {"type": "text"})
+                async def finish_admitted(*args):
+                    # Expiry during an admitted action must not interrupt its result.
+                    clock.return_value = expires
+                    return SimpleNamespace(id="synthetic", status="gathering"), card
+                with mock.patch.object(ws_runs, "time", clock), mock.patch.object(
+                    ws_runs, "_start_watched", side_effect=finish_admitted,
+                ) as dispatch:
+                    with ticket_connection as ws:
+                        ws.send_json({"action": "start", "message": "Synthetic"})
+                        self.assertEqual(ws.receive_json()["type"], "result")
+                        ws.send_json({"action": "start", "message": "Second synthetic"})
+                        with self.assertRaises(WebSocketDisconnect) as ctx:
+                            ws.receive_json()
+                        self.assertEqual(ctx.exception.code, 1008)
+                    dispatch.assert_called_once()
+
+    def test_two_actions_with_real_expiring_orm_sessions(self):
+        # Only the synthetic users table, in memory; real commits expire ORM
+        # attributes and close detaches instances as in production.
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        self.addCleanup(engine.dispose)
+        User.__table__.create(engine)
+        sessions = sessionmaker(bind=engine, expire_on_commit=True)
+        with sessions() as db:
+            user = User(email="synthetic@example.com", name="Synthetic", password_hash="unused", role=UserRole.REQUESTER)
+            db.add(user)
+            db.commit()
+            user_id = user.id
+        token = security.create_session_token(user_id, "requester")
+        card = SimpleNamespace(model_dump=lambda: {"type": "text"})
+        expired_users = []
+
+        def commit_action(db, name, message, callback, actor_id):
+            user = db.get(User, actor_id)
+            user.name = message
+            db.commit()
+            self.assertTrue(inspect(user).expired)
+            expired_users.append(user)
+            return SimpleNamespace(id=actor_id, status="gathering"), card
+
+        with mock.patch.object(ws_runs, "SessionLocal", sessions), mock.patch.object(
+            ws_runs.graph, "start_run", side_effect=commit_action,
+        ) as graph_call:
+            with self.connect(cookie=token) as ws:
+                for message in ("First synthetic", "Second synthetic"):
+                    ws.send_json({"action": "start", "message": message})
+                    self.assertEqual(ws.receive_json()["type"], "result")
+            self.assertEqual(graph_call.call_count, 2)
+        self.assertTrue(all(inspect(user).detached and inspect(user).expired for user in expired_users))
+        with sessions() as db:
+            self.assertEqual(db.get(User, user_id).name, "Second synthetic")
 
     # --- Errors are generic on the wire, detailed (but safe) in the log ---
     def test_action_failure_returns_generic_error_and_logs_no_exception_text(self):
