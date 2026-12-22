@@ -66,6 +66,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: node tests/run-socket.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Verify expense queue, public walkthrough, and session recovery

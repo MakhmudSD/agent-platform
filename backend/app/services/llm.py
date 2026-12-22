@@ -1,9 +1,12 @@
 """Gemini transport, structured output validation, and one repair attempt."""
 from decimal import Decimal
 import json
+import logging
+from threading import Lock
 
 import google.generativeai as genai
-from google.api_core.exceptions import GoogleAPIError
+from google.api_core.exceptions import GoogleAPIError, Unauthorized, Forbidden
+from google.generativeai import client as genai_client
 from pydantic import BaseModel, ValidationError
 
 from app.core import events
@@ -13,12 +16,47 @@ from app.core.run_trace import trace_step
 from app.services.provider_retry import TRANSIENT, retry_transient
 
 _configured = False
+_configure_lock = Lock()
+logger = logging.getLogger(__name__)
+PROVIDER_AUTH_ERRORS = (Unauthorized, Forbidden)
+
+
+class ProviderAuthorizationError(RunStopped):
+    """Provider-side auth/config failure; unrelated to the caller session."""
+    def __init__(self):
+        super().__init__("The AI provider is unavailable due to a configuration issue. Please contact support.")
+
+
+def provider_authorization_error(error):
+    # Do not include provider messages, response bodies, headers, or identity data.
+    status = getattr(error, "code", None)
+    status = int(status) if isinstance(status, int) else None
+    logger.warning("AI provider authorization failed status=%s error_class=%s", status, type(error).__name__)
+    return ProviderAuthorizationError()
 
 
 def _ensure_configured():
     global _configured
-    if not _configured:
-        genai.configure(api_key=get_settings().gemini_api_key)
+    with _configure_lock:
+        if _configured:
+            return
+        key = get_settings().gemini_api_key
+        if not key.strip():
+            logger.warning("AI provider configuration failed reason=missing_key")
+            raise ProviderAuthorizationError()
+        # The legacy SDK GAPIC retry=None does not disable Google Auth 401
+        # refresh recursion. Use REST and disable auth-refresh attempts on its
+        # API-key session; the app still handles bounded transient retries.
+        try:
+            genai.configure(api_key=key, transport="rest")
+            client = genai_client.get_default_generative_client()
+            session = client.transport._session
+            if not hasattr(session, "_max_refresh_attempts"):
+                raise RuntimeError()
+            session._max_refresh_attempts = 0
+        except Exception as error:
+            logger.warning("AI provider configuration failed error_class=%s", type(error).__name__)
+            raise ProviderAuthorizationError() from None
         _configured = True
 
 
@@ -100,6 +138,8 @@ def structured_call(system_prompt: str, user_content: str, response_schema: dict
             errors = [".".join(map(str, issue["loc"])) + ": " + issue["msg"] for issue in exc.errors()]
             repair = "\n\nThe earlier JSON failed validation. Correct these errors and return the full JSON object: "
             return request(user_content + repair + "; ".join(errors)[:1200])
+    except PROVIDER_AUTH_ERRORS as error:
+        raise provider_authorization_error(error) from None
     except ValidationError:
         raise RunStopped("The model could not return a valid structured response.") from None
     except (*TRANSIENT, GoogleAPIError):

@@ -16,7 +16,7 @@ from app.services.expenses import (
     ExpenseAccessError, ExpenseConflict, ExpenseRecord, ExpenseView, apply_command,
     create_expense, get_expense, list_expenses,
 )
-from app.services.llm import structured_call
+from app.services.llm import ProviderAuthorizationError, structured_call
 
 router = APIRouter(prefix="/expenses", tags=["expenses"])
 logger = logging.getLogger(__name__)
@@ -54,6 +54,8 @@ def suggest(body: ExpenseDescription, user: User = Depends(require_role("request
                 body.description, contract=SuggestedDetails,
             )
         return SuggestedDetails.model_validate(result)
+    except ProviderAuthorizationError:
+        raise HTTPException(503, "AI suggestions are temporarily unavailable. You can still enter the details directly.") from None
     except ValidationError:
         raise HTTPException(422, "The suggestion could not be validated. You can enter the details directly.") from None
     except Exception as exc:

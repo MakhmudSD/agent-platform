@@ -4,7 +4,8 @@ trail as it's written, and LLM tokens as they're generated -- all pushed
 to the client while a run/resume is in flight, instead of the client
 waiting silently for the single REST response.
 
-One long-lived connection per browser tab. The client sends one action at
+Cookie clients can use one long-lived connection per browser tab; proxy
+clients use a fresh short-lived ticket per action. The client sends one action at
 a time ({"action": "start"|"message"|"approval", ...}); the server streams
 zero or more progress events for that action, then exactly one terminal
 {"type": "result", ...} or {"type": "error", ...} message, mirroring the
@@ -21,6 +22,7 @@ import asyncio
 import logging
 import traceback
 import uuid
+from time import time
 
 from fastapi import APIRouter, Depends, Response, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
@@ -122,9 +124,10 @@ def issue_run_socket_ticket(response: Response, user: User = Depends(get_current
     return {"ticket": create_run_socket_ticket(user.id)}
 
 
-def _authenticate(ws: WebSocket, db) -> User | None:
+def _authenticate(ws: WebSocket, db) -> tuple[str, int] | None:
     """Same trust source as the REST routes (core.deps.get_current_user):
-    the session cookie, decoded with the same secret. FastAPI's Depends()
+    the session cookie (or a purpose-bound socket ticket), decoded with the
+    same secret. FastAPI's Depends()
     injection doesn't run for WebSocket handshakes, so this duplicates the
     decode step rather than reusing the dependency directly."""
     protocols = ws.scope.get("subprotocols", [])
@@ -136,9 +139,10 @@ def _authenticate(ws: WebSocket, db) -> User | None:
     if payload is None:
         return None
     user = db.get(User, payload["sub"])
-    if user is not None and is_demo_admin(user):
+    if user is None or is_demo_admin(user):
         return None
-    return user
+    # Retain only immutable signed claims, never a session-bound ORM instance.
+    return user.id, int(payload["exp"])
 
 
 def _owner_or_admin(run: Run, user: User) -> bool:
@@ -157,23 +161,34 @@ async def runs_ws(ws: WebSocket) -> None:
         logger.warning("Rejected WebSocket handshake from an origin not in ALLOWED_ORIGINS")
         await ws.close(code=1008)
         return
-    await ws.accept(subprotocol="ax-run" if "ax-run" in ws.scope.get("subprotocols", []) else None)
     auth_db = SessionLocal()
     try:
-        user = _authenticate(ws, auth_db)
+        identity = _authenticate(ws, auth_db)
     finally:
         auth_db.close()
-    if user is None:
-        await ws.send_json({"type": "error", "detail": "Not authenticated"})
+    if identity is None:
         await ws.close(code=1008)
         return
+    user_id, expires_at = identity
+    await ws.accept(subprotocol="ax-run" if "ax-run" in ws.scope.get("subprotocols", []) else None)
 
     try:
         while True:
             body = await ws.receive_json()
+            # An action admitted before expiry may finish; subsequent actions
+            # must establish a new authenticated connection.
+            if time() >= expires_at:
+                await ws.close(code=1008)
+                return
             action = body.get("action")
             db = SessionLocal()
             try:
+                # A long-lived socket must not keep a deleted account or stale
+                # authorization role alive after the initial handshake.
+                user = db.get(User, user_id)
+                if user is None or is_demo_admin(user) or time() >= expires_at:
+                    await ws.close(code=1008)
+                    return
                 if action == "start":
                     if user.role.value not in ("requester", "admin"):
                         await ws.send_json({"type": "error", "detail": "Requires role: requester or admin"})
@@ -240,7 +255,7 @@ async def runs_ws(ws: WebSocket) -> None:
                 ref = uuid.uuid4().hex[:8]
                 logger.error(
                     "ws_runs action failed ref=%s action=%s user_id=%s exc_type=%s\n%s",
-                    ref, action, user.id, type(exc).__name__, "".join(traceback.format_tb(exc.__traceback__)),
+                    ref, action, user_id, type(exc).__name__, "".join(traceback.format_tb(exc.__traceback__)),
                 )
                 await ws.send_json({"type": "error", "detail": f"Something went wrong. Please try again. (ref {ref})"})
             finally:
