@@ -8,6 +8,7 @@ from app.routes.auth import router as auth_router
 from app.routes.expenses import router as expenses_router
 from app.routes.folders import router as folders_router
 from app.routes.notifications import router as notifications_router
+from app.routes.release import router as release_router
 from app.routes.runs import router as runs_router
 from app.routes.uploads import router as uploads_router
 from app.routes.ws_runs import router as ws_runs_router
@@ -29,6 +30,7 @@ app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(expenses_router)
 app.include_router(runs_router)
+app.include_router(release_router)
 app.include_router(folders_router)
 app.include_router(notifications_router)
 app.include_router(ws_runs_router)
