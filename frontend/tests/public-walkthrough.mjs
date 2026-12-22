@@ -91,6 +91,11 @@ try {
     await exception.getByText("Finance: Sent to the Budget Owner", { exact: true }).waitFor();
     await exception.getByText(/API returned 404/).waitFor();
     await exception.getByText("Budget Owner: Declined", { exact: true }).waitFor();
+    const recordedRevision = page.getByRole("article", { name: "Synthetic revised request" });
+    await recordedRevision.getByText("View recorded decision history").click();
+    await recordedRevision.getByText("Budget Owner: Returned for changes", { exact: true }).waitFor();
+    await recordedRevision.getByText("Employee: Sent to Finance", { exact: true }).waitFor();
+    await recordedRevision.getByText("$3,000.01 · Policy section 2.2", { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.getByRole("link", { name: "Workflow guide", exact: true }).click();
     await page.getByRole("heading", { name: "How expense pre-approval works" }).waitFor();

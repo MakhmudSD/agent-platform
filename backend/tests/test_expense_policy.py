@@ -38,7 +38,7 @@ class ExpensePolicyTests(TestCase):
     def test_public_walkthrough_matches_the_real_policy_and_status_transitions(self):
         samples_path = Path(__file__).resolve().parents[2] / "frontend/src/content/expense-demo.json"
         samples = json.loads(samples_path.read_text(encoding="utf-8"))
-        self.assertEqual([sample["amount"] for sample in samples], ["3000.00", "3000.01"])
+        self.assertEqual([sample["amount"] for sample in samples], ["3000.00", "3000.01", "3000.00"])
         for sample in samples:
             with self.subTest(sample=sample["id"]), tracing_context(enabled=False):
                 details = ExpenseDetails.model_validate({
@@ -49,5 +49,8 @@ class ExpensePolicyTests(TestCase):
                 self.assertEqual(submitted["evidence"].model_dump(), sample["evidence"])
                 self.assertEqual(sample["history"][0]["action"], "submit")
                 for event in sample["history"]:
-                    state = expense_graph.invoke({"action": event["action"], "details": details})
+                    event_details = details if not event.get("amount") else ExpenseDetails.model_validate({
+                        **details.model_dump(), "amount": event["amount"],
+                    })
+                    state = expense_graph.invoke({"action": event["action"], "details": event_details})
                     self.assertEqual(state["status"], event["status"])

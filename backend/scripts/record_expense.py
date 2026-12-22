@@ -136,6 +136,19 @@ with patch.object(llm.genai.GenerativeModel, "generate_content", side_effect=Ass
     saved = clients["employee"].get(path3).json()
     assert saved["status"] == "finance" and saved["version"] == 3
     assert get_backlog()[0]["responsible_role"] == "Finance"
+    revision_history = []
+    for event, state in zip(saved["timeline"], [original.json(), returned.json(), saved], strict=True):
+        details = event["submitted_details"]
+        policy = event["policy_evidence"]
+        revision_history.append({
+            "action": event["action"], "actor": event["actor"], "status": state["status"], "note": event["note"],
+            "amount": details["amount"] if details else None, "section": policy["section"] if policy else None,
+        })
+    records.append({
+        "id": "revision", "title": saved["details"]["title"], "amount": original.json()["details"]["amount"],
+        "revised_amount": saved["details"]["amount"], "kind": saved["details"]["kind"], "route": original.json()["status"],
+        "evidence": original.json()["evidence"], "history": revision_history, "blocked_attempt": None,
+    })
     assert [event["action"] for event in saved["timeline"]] == ["submit", "request_changes", "submit"]
     assert saved["timeline"][0]["submitted_details"]["amount"] == "3000.00"
     assert saved["timeline"][0]["policy_evidence"]["section"] == "2.1"
