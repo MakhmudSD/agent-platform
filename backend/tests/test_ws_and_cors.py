@@ -187,6 +187,24 @@ class WebSocketTests(unittest.TestCase):
             ws.send_json({"action": "nope"})
             self.assertIn("Unknown action", ws.receive_json()["detail"])
 
+    def test_deleted_user_on_open_socket_cannot_dispatch(self):
+        with mock.patch.object(ws_runs, "_start_watched") as dispatch:
+            with self.connect(cookie=self.token()) as ws:
+                self.db.get.return_value = None
+                ws.send_json({"action": "start", "message": "Synthetic"})
+                with self.assertRaises(WebSocketDisconnect) as ctx:
+                    ws.receive_json()
+                self.assertEqual(ctx.exception.code, 1008)
+            dispatch.assert_not_called()
+
+    def test_role_change_on_open_socket_is_enforced_before_dispatch(self):
+        with mock.patch.object(ws_runs, "_start_watched") as dispatch:
+            with self.connect(cookie=self.token()) as ws:
+                self.user.role.value = "approver"
+                ws.send_json({"action": "start", "message": "Synthetic"})
+                self.assertIn("Requires role", ws.receive_json()["detail"])
+            dispatch.assert_not_called()
+
     # --- Errors are generic on the wire, detailed (but safe) in the log ---
     def test_action_failure_returns_generic_error_and_logs_no_exception_text(self):
         leaked = "INSERT INTO runs VALUES ('my private expense request') password=hunter2"

@@ -173,6 +173,12 @@ async def runs_ws(ws: WebSocket) -> None:
             action = body.get("action")
             db = SessionLocal()
             try:
+                # A long-lived socket must not keep a deleted account or stale
+                # authorization role alive after the initial handshake.
+                user = db.get(User, user.id)
+                if user is None or is_demo_admin(user):
+                    await ws.close(code=1008)
+                    return
                 if action == "start":
                     if user.role.value not in ("requester", "admin"):
                         await ws.send_json({"type": "error", "detail": "Requires role: requester or admin"})
