@@ -172,7 +172,7 @@ export function Sidebar() {
           there's room here, unlike the 68px collapsed rail. */}
       {expanded ? (
         <div className="flex items-center justify-between mb-4 px-1">
-          <Link href="/" className="flex items-center gap-2 min-w-0">
+          <Link href="/workspace" className="flex items-center gap-2 min-w-0">
             <Logo size={28} />
             <span className="text-[13.5px] font-semibold text-ink truncate">AX Platform</span>
           </Link>
@@ -197,7 +197,7 @@ export function Sidebar() {
       )}
 
       <div className={`flex flex-col gap-1 ${expanded ? "" : "items-center gap-2"}`}>
-        <RailButton iconName="receipt_long" label="Expenses" href="/" active={pathname === "/"} expanded={expanded} />
+        <RailButton iconName="receipt_long" label="Expenses" href="/workspace" active={pathname === "/workspace"} expanded={expanded} />
         <RailButton iconName="forum" label="Legacy chat" href="/chat" active={onChat} expanded={expanded} />
         <RailButton iconName="folder" label="Folders" href="/folders" active={pathname === "/folders"} expanded={expanded} />
         <RailButton iconName="notifications" label="Notifications" href="/notifications" active={pathname === "/notifications"} badge={unreadCount} expanded={expanded} />
@@ -215,7 +215,7 @@ export function Sidebar() {
                     run={r}
                     pinned
                     folders={folders}
-                    onOpen={() => router.push(`/?run=${r.run_id}`)}
+                    onOpen={() => router.push(`/workspace?run=${r.run_id}`)}
                     onTogglePin={() => setPinnedIds(togglePin(user!.id, r.run_id))}
                     onArchive={() => api.setRunArchived(r.run_id, true).then(refetchRuns)}
                     onAssignFolder={(fid) => api.setRunFolder(r.run_id, fid).then(refetchRuns)}
@@ -235,7 +235,7 @@ export function Sidebar() {
                     run={r}
                     pinned={false}
                     folders={folders}
-                    onOpen={() => router.push(`/?run=${r.run_id}`)}
+                    onOpen={() => router.push(`/workspace?run=${r.run_id}`)}
                     onTogglePin={() => setPinnedIds(togglePin(user!.id, r.run_id))}
                     onArchive={() => api.setRunArchived(r.run_id, true).then(refetchRuns)}
                     onAssignFolder={(fid) => api.setRunFolder(r.run_id, fid).then(refetchRuns)}

@@ -30,6 +30,7 @@ async function fixture(viewport) {
       return session ? session(answer, route) : answer(401, { detail: "Not authenticated" });
     }
     if (pathname === "/auth/login") return answer(200, user);
+    if (pathname.startsWith("/expenses/")) return answer(404, { detail: "Synthetic expense missing" });
     if (pathname === "/admin/usage") return answer(503, { detail: "No synthetic usage report" });
     return answer(200, []);
   });
@@ -41,6 +42,8 @@ try {
     const { page, calls } = await fixture(viewport);
     await page.goto(app);
     // A real 401 takes the visitor to Login, not to the outage screen.
+    await page.getByRole("heading", { name: "Expense approvals, from request to decision" }).waitFor();
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await page.waitForURL("**/login");
     await page.getByRole("link", { name: "Explore the sample walkthrough" }).click();
     await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
@@ -50,10 +53,11 @@ try {
     await exception.getByText("$3,000.01", { exact: true }).waitFor();
     await standard.getByText(/Section 2\.1 · v1\.0/).waitFor();
     await exception.getByText(/Section 2\.2 · v1\.0/).waitFor();
-    await standard.getByText("View sample decision history").click();
+    await standard.getByText("View recorded decision history").click();
     await standard.getByText("Budget Owner: Approved", { exact: true }).waitFor();
-    await exception.getByText("View sample decision history").click();
-    await exception.getByText(/Finance: Cleared the exception/).waitFor();
+    await exception.getByText("View recorded decision history").click();
+    await exception.getByText("Finance: Sent to the Budget Owner", { exact: true }).waitFor();
+    await exception.getByText(/API returned 404/).waitFor();
     await exception.getByText("Budget Owner: Declined", { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.getByRole("link", { name: "Workflow guide", exact: true }).click();
@@ -62,7 +66,7 @@ try {
     await page.waitForURL("**/demo");
     await page.reload();
     await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
-    assert.deepEqual(calls, [{ method: "GET", pathname: "/auth/me" }], "public pages must not touch the API");
+    assert.deepEqual(calls, [], "public pages must not touch the API");
     await page.close();
   }
 
@@ -74,14 +78,14 @@ try {
       ready();
     }));
   });
-  await page.goto(app, { waitUntil: "domcontentloaded" });
+  await page.goto(app + "/workspace", { waitUntil: "domcontentloaded" });
   await page.getByRole("status").filter({ hasText: "Checking your session" }).waitFor();
   await Promise.race([pendingSession, page.waitForTimeout(5000).then(() => {
     if (!finish) throw new Error("No session request observed");
   })]);
   finish();
   await page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor();
-  assert.equal(page.url(), app + "/");
+  assert.equal(page.url(), app + "/workspace");
   assert.deepEqual(calls, [{ method: "GET", pathname: "/auth/me" }]);
   await page.getByRole("button", { name: "Try again" }).click();
   await page.waitForURL("**/login"); // a new 401 really is signed out
@@ -91,6 +95,22 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("heading", { name: "My requests" }).waitFor();
   await page.close();
+
+  const deep = await fixture();
+  await deep.page.goto(app + "/?expense=recorded-fixture", { waitUntil: "domcontentloaded" });
+  await deep.page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/workspace?expense=recorded-fixture");
+  deep.sessions.push((answer) => answer(200, user));
+  await deep.page.getByLabel("Email").fill(user.email);
+  await deep.page.getByLabel("Password").fill("synthetic-fixture");
+  await deep.page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await deep.page.waitForURL("**/workspace?expense=recorded-fixture");
+  await deep.page.goto(app + "/login?next=https://example.test/");
+  deep.sessions.push((answer) => answer(200, user));
+  await deep.page.getByLabel("Email").fill(user.email);
+  await deep.page.getByLabel("Password").fill("synthetic-fixture");
+  await deep.page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await deep.page.waitForURL("**/workspace");
+  await deep.page.close();
 
   const admin = await fixture();
   admin.sessions.push(

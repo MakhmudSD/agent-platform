@@ -12,7 +12,7 @@ function AdminWorkspace({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (status === "signed-out") router.replace("/login");
-    else if (user && user.role !== "admin") router.replace("/");
+    else if (user && user.role !== "admin") router.replace("/workspace");
   }, [status, user, router]);
 
   if (!user || user.role !== "admin") {

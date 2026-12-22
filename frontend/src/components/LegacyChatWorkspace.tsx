@@ -224,7 +224,7 @@ export function LegacyChatWorkspace({ standalone = false }: { standalone?: boole
 
   useEffect(() => {
     if (!authLoading && !user) router.push("/login");
-    if (standalone && isDecider && !requestedRun) router.replace("/");
+    if (standalone && isDecider && !requestedRun) router.replace("/workspace");
   }, [authLoading, user, router, standalone, isDecider, requestedRun]);
 
   useEffect(() => {
@@ -248,7 +248,7 @@ export function LegacyChatWorkspace({ standalone = false }: { standalone?: boole
     const draft = searchParams.get("draft");
     if (!draft || !handleSend(draft)) return;
     draftConsumedRef.current = true;
-    router.replace("/?legacy=1");
+    router.replace("/workspace?legacy=1");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isDecider, searchParams, runId]);
 
@@ -822,7 +822,7 @@ export function LegacyChatWorkspace({ standalone = false }: { standalone?: boole
                           className="flex items-center gap-1 rounded-xl bg-card shadow-card hover:bg-neutral-fill/30 transition-colors"
                         >
                           <button
-                            onClick={() => router.push(`/?run=${r.run_id}`)}
+                            onClick={() => router.push(`/workspace?run=${r.run_id}`)}
                             className="flex-1 min-w-0 flex items-center justify-between gap-3 text-left px-4 py-3"
                           >
                             <span className="text-sm font-medium text-ink truncate">{summarize(r.draft) ?? "New request"}</span>

@@ -99,7 +99,7 @@ export default function Notifications() {
 
   async function openNotification(n: Notification) {
     if (!n.read) api.markNotificationRead(n.id).catch(() => {});
-    router.push(n.workflow_type === "expense_preapproval" ? `/?expense=${n.run_id}` : `/?run=${n.run_id}`);
+    router.push(n.workflow_type === "expense_preapproval" ? `/workspace?expense=${n.run_id}` : `/workspace?run=${n.run_id}`);
   }
 
   async function handleMarkAllRead() {
@@ -170,7 +170,7 @@ export default function Notifications() {
                             <Icon name={isReviewer ? "fact_check" : "assignment_turned_in"} size={14} filled={false} />
                           </span>
                           <button
-                            onClick={() => router.push(`/?run=${r.run_id}`)}
+                            onClick={() => router.push(`/workspace?run=${r.run_id}`)}
                             className="min-w-0 flex-1 text-left"
                           >
                             <span className="flex items-center gap-1.5 min-w-0">

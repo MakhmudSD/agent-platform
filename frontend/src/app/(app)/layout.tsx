@@ -11,7 +11,11 @@ function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const { status, user, retrySession } = useAuth();
 
   useEffect(() => {
-    if (status === "signed-out") router.replace("/login");
+    if (status === "signed-out") {
+      const next = location.pathname === "/workspace" && location.search
+        ? "?next=" + encodeURIComponent("/workspace" + location.search) : "";
+      router.replace("/login" + next);
+    }
     else if (user?.role === "admin") router.replace("/admin");
   }, [router, status, user?.role]);
 

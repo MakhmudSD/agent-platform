@@ -160,6 +160,24 @@ The separate [evaluation harness](evals/agent/README.md) exercises the full
 LangGraph workflow with a dedicated local database. Its live lane is opt-in
 and can incur model charges.
 
+### Regenerate the public API replay
+
+With PostgreSQL server binaries (`pg_config`, `initdb`) installed and the backend
+test dependencies available, run from the repository root:
+
+```bash
+bash backend/scripts/record_expense.sh > frontend/src/content/expense-demo.json
+```
+
+The script starts a private temporary PostgreSQL cluster on a Unix socket
+and checks real FastAPI auth, expenses and admin routes with synthetic
+identities. It closes the database and removes it on exit. CI regenerates it
+and checks for drift. The recording covers deterministic routing, human
+decisions as synthetic role actions, readback, access boundaries, retry
+idempotency, stale versions and a mocked suggestion timeout. It does not run
+live Gemini calls, use production accounts, send real notifications, or
+exercise the full hosted stack.
+
 ## What's real vs. what's mocked
 - **Real**: the state machine, suspend/resume persistence, hybrid
   retrieval, structured card protocol, audit trail, admin console, cost
