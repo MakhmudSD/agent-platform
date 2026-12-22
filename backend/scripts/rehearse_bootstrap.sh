@@ -83,6 +83,35 @@ echo "PASS: identical schema/data dump after second fresh bootstrap, required me
 
 # Model a pre-notification-migration release without loading any real backup.
 psql_fixture() { "$pg/psql" -X -v ON_ERROR_STOP=1 -h "$work" -d "$1"; }
+# Compare semantics without pg_dump's physical column ordering. A legacy
+# ALTER may append columns in a different order than CREATE TABLE.
+schema_contract() {
+  "$pg/psql" -X -At -v ON_ERROR_STOP=1 -h "$work" -d ax_bootstrap <<'SQL'
+WITH objects AS (
+  SELECT jsonb_build_array('column', c.table_name, c.column_name,
+      c.udt_schema, c.udt_name, c.is_nullable, c.column_default,
+      c.character_maximum_length, c.numeric_precision, c.numeric_scale,
+      c.datetime_precision, c.is_identity, c.is_generated)::text AS signature
+  FROM information_schema.columns c
+  JOIN information_schema.tables t USING (table_schema, table_name)
+  WHERE c.table_schema='public' AND t.table_type='BASE TABLE'
+  UNION ALL
+  SELECT jsonb_build_array('constraint', r.relname, con.contype,
+      pg_get_constraintdef(con.oid, false), con.convalidated)::text
+  FROM pg_constraint con JOIN pg_class r ON r.oid=con.conrelid
+  JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public'
+  UNION ALL
+  SELECT jsonb_build_array('index', tablename, indexdef)::text
+  FROM pg_indexes WHERE schemaname='public'
+  UNION ALL
+  SELECT jsonb_build_array('enum-label', ty.typname, e.enumlabel)::text
+  FROM pg_enum e JOIN pg_type ty ON ty.oid=e.enumtypid
+  JOIN pg_namespace n ON n.oid=ty.typnamespace WHERE n.nspname='public'
+)
+SELECT signature FROM objects ORDER BY signature COLLATE "C";
+SQL
+}
+schema_contract > "$work/fresh-contract.txt"
 psql_fixture ax_bootstrap <<'SQL'
 -- Recreate the pre-50e1d72 enum while users is still empty.
 ALTER TYPE userrole RENAME TO fixture_current_userrole;
@@ -104,6 +133,9 @@ SQL
 dump ax_bootstrap > "$work/before.sql"
 seed
 dump ax_bootstrap > "$work/after.sql"
+schema_contract > "$work/legacy-contract.txt"
+diff -u "$work/fresh-contract.txt" "$work/legacy-contract.txt"
+echo "PASS: upgraded schema matches fresh semantic contract, including notification FK deletion rules."
 seed
 dump ax_bootstrap > "$work/repeat.sql"
 cmp "$work/after.sql" "$work/repeat.sql"
