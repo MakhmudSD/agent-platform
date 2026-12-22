@@ -1,13 +1,16 @@
+import json
 import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from unittest import TestCase
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.routes.release import router
-from scripts.check_ax_release import ENDPOINTS, check
+from scripts.check_ax_release import ENDPOINTS, check, load_release
 
 SHA = "ab" * 20
 
@@ -44,3 +47,46 @@ class ReleaseTests(TestCase):
         results = list(check(SHA, fixture))
         self.assertEqual([matched for _, _, matched in results], [False, False, False])
         self.assertIn("unavailable", results[1][1])
+
+
+    def test_transport_reads_json_rejects_html_and_never_follows_redirects(self):
+        hits = []
+
+        class Fixture(BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                pass
+
+            def do_GET(self):
+                hits.append(self.path)
+                if self.path == "/redirect":
+                    self.send_response(302)
+                    self.send_header("Location", "/must-not-be-reached")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                if self.path == "/html":
+                    self.send_header("Content-Type", "text/html")
+                    body = b"<html>Service starting</html>"
+                else:
+                    self.send_header("Content-Type", "application/json")
+                    body = json.dumps({"component": "backend", "revision": SHA}).encode()
+                self.end_headers()
+                self.wfile.write(body)
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
+            thread = Thread(target=server.serve_forever, kwargs={"poll_interval": .01}, daemon=True)
+            thread.start()
+            try:
+                origin = f"http://127.0.0.1:{server.server_port}"
+                with patch.dict(os.environ, {"no_proxy": "127.0.0.1"}):
+                    self.assertEqual(load_release(origin + "/json"), {"component": "backend", "revision": SHA})
+                    with self.assertRaises(HTTPError) as redirect:
+                        load_release(origin + "/redirect")
+                    self.assertEqual(redirect.exception.code, 302)
+                    redirect.exception.close()
+                    with self.assertRaises(json.JSONDecodeError):
+                        load_release(origin + "/html")
+                self.assertEqual(hits, ["/json", "/redirect", "/html"])
+            finally:
+                server.shutdown()
+                thread.join(timeout=2)
