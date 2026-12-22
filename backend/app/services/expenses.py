@@ -71,7 +71,7 @@ class ExpenseBacklogRow(BaseModel):
     requester: str
     stage: Status
     responsible_role: str
-    stage_started_at: datetime
+    last_updated_at: datetime
 
 
 def expense_backlog(db: Session) -> list[ExpenseBacklogRow]:
@@ -84,7 +84,7 @@ def expense_backlog(db: Session) -> list[ExpenseBacklogRow]:
     return [ExpenseBacklogRow(
         id=run.id, title=run.draft["details"]["title"], requester=run.requester_name,
         stage=run.draft["expense_status"], responsible_role=_PENDING_ROLES[run.draft["expense_status"]],
-        stage_started_at=run.updated_at,
+        last_updated_at=run.updated_at,
     ) for run in runs if run.draft.get("expense_status") in _PENDING_ROLES]
 
 

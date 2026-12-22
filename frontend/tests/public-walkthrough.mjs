@@ -12,6 +12,8 @@ async function fixture(viewport) {
   const calls = [];
   const sessions = [];
   let backlogAttempts = 0;
+  let releaseBacklog = () => {};
+  const secondBacklog = new Promise((resolve) => { releaseBacklog = resolve; });
   let revision = false;
   const submittedDetails = { title: "Replay revision", kind: "training", amount: "3000.00", event_date: "2027-02-12", cost_center: "ENG", justification: "Synthetic course cost." };
   const oldEvidence = { title: "Fixture policy", version: "1.0", section: "2.1", excerpt: "Standard review.", outcome: "standard" };
@@ -57,16 +59,16 @@ async function fixture(viewport) {
     if (pathname === "/admin/expense-backlog") {
       backlogAttempts += 1;
       if (backlogAttempts === 1) return answer(503, { detail: "Synthetic backlog outage" });
-      return answer(200, [{
+      return secondBacklog.then(() => answer(200, [{
         id: "pending-fixture", title: "Synthetic training revision", requester: "Fixture Employee",
         stage: "changes_requested", responsible_role: "Employee",
-        stage_started_at: new Date(Date.now() - 25 * 3600 * 1000).toISOString(),
-      }]);
+        last_updated_at: new Date(Date.now() - 25 * 3600 * 1000).toISOString(),
+      }]));
     }
     if (pathname === "/admin/usage") return answer(503, { detail: "No synthetic usage report" });
     return answer(200, []);
   });
-  return { page, calls, sessions };
+  return { page, calls, sessions, releaseBacklog };
 }
 
 try {
@@ -175,6 +177,11 @@ try {
   await admin.page.getByRole("heading", { name: "Expense backlog" }).waitFor();
   await admin.page.getByRole("alert").filter({ hasText: "Couldn’t load the expense backlog" }).waitFor();
   await admin.page.getByRole("button", { name: "Try again" }).click();
+  const loadingRefresh = admin.page.getByRole("button", { name: "Refresh backlog" });
+  assert.equal(await loadingRefresh.isDisabled(), true);
+  await loadingRefresh.evaluate((button) => { button.click(); button.click(); });
+  await admin.page.getByRole("status").getByText("Loading backlog…").waitFor();
+  admin.releaseBacklog();
   const backlog = admin.page.getByRole("table", { name: "Unresolved expense requests" });
   await backlog.getByRole("rowheader", { name: /Synthetic training revision/ }).waitFor();
   await backlog.getByText("Employee", { exact: true }).waitFor();

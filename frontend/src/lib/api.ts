@@ -109,7 +109,7 @@ export type ExpenseBacklogRow = {
   requester: string;
   stage: ExpenseStatus;
   responsible_role: string;
-  stage_started_at: string;
+  last_updated_at: string;
 };
 
 export type Attachment = { filename: string; url: string; size: number };
