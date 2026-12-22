@@ -72,6 +72,12 @@ async function fixture(viewport) {
 }
 
 try {
+  const release = await fetch(app + "/release.json");
+  assert.equal(release.status, 200);
+  assert.deepEqual(await release.json(), {
+    component: "frontend",
+    revision: process.env.AX_RELEASE_SHA?.toLowerCase() ?? null,
+  });
   for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     const { page, calls } = await fixture(viewport);
     await page.goto(app);

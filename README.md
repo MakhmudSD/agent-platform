@@ -180,6 +180,52 @@ idempotency, stale versions and a mocked suggestion timeout. It does not run
 live Gemini calls, use production accounts, send real notifications, or
 exercise the full hosted stack.
 
+## Verify the deployed commit
+
+After an approved release, run from the repository root:
+
+```bash
+python3 backend/scripts/check_ax_release.py <expected-full-40-character-git-commit>
+```
+
+The read-only check compares the frontend’s build-time `/release.json`, the
+Render API’s `/release.json`, and the same API reached through Vercel’s
+`/api/ax/release.json` rewrite. A missing, invalid, unavailable, or different
+revision fails verification. It does not publish anything, use credentials,
+call a model, or verify database readiness. Existing `/health` remains a
+process-liveness check; use offline CI and your approved recovery procedure
+to verify DB-dependent behavior separately. Make a single manual check after
+a deployment; a cold Render service may take some time to respond.
+
+Deployment identity comes from [Vercel’s system build variable](https://vercel.com/docs/environment-variables/system-environment-variables)
+and [Render’s deployment commit variable](https://render.com/docs/environment-variables).
+For local/synthetic builds, provide `AX_RELEASE_SHA` explicitly at build (web)
+or startup (API). It must identify the exact artifact; missing identity is
+`null`, not a guess from `main`.
+
+### Release and rollback cautions
+
+- Confirm the actual Render deploy policy and deployed commit separately
+  from Vercel’s alias. A merge can update the frontend without moving the API
+  when Render auto-deploy is off. A checker result from only one component
+  is not a full release confirmation.
+- Current Render startup runs `app.data.seed --without-embeddings` before
+  serving. That skips embedding generation, not database writes: it still
+  creates missing tables, runs additive DDL/backfills, and may seed demo
+  accounts. A binary rollback does not reverse those writes. Before a
+  schema-affecting release, verify a usable backup and rehearse startup and
+  rollback on a disposable copy. Don't run seed against production as a
+  diagnostic or switch the startup path without staged migration and
+  rollback validation.
+- Python requirements specify mostly minimum versions, so reinstalling the
+  same commit can resolve newer packages. Capture the known-good deploy
+  environment and test a constraints file in CI/staging before pinning
+  runtime dependencies. The frontend already installs from its checked-in
+  lockfile with `npm ci`.
+- `backend/verify_*.py` are manual localhost experiments, not smoke checks
+  for live data. Some create records or exercise the live model via the
+  configured backend. Prefer the CI regression suite and disposable replay.
+
 ## What's real vs. what's mocked
 - **Real**: the state machine, suspend/resume persistence, hybrid
   retrieval, structured card protocol, audit trail, admin console, cost
