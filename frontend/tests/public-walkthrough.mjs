@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const app = "http://127.0.0.1:3000";
+const api = "http://localhost:8000";
+const browser = await chromium.launch();
+const user = { id: "review-fixture", email: "reviewer@example.test", name: "Fixture Employee", role: "requester" };
+
+async function fixture(viewport) {
+  const page = await browser.newPage({ viewport, serviceWorkers: "block" });
+  page.setDefaultTimeout(6000);
+  const calls = [];
+  const sessions = [];
+  await page.route("**/*", (route) => {
+    const { origin, pathname } = new URL(route.request().url());
+    if (origin === app) return route.continue();
+    if (origin !== api) return route.abort();
+    const method = route.request().method();
+    const headers = {
+      "Access-Control-Allow-Origin": app,
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    };
+    if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
+    calls.push({ method, pathname });
+    const answer = (status, json) => route.fulfill({ status, json, headers });
+    if (pathname === "/auth/me") {
+      const session = sessions.shift();
+      return session ? session(answer, route) : answer(401, { detail: "Not authenticated" });
+    }
+    if (pathname === "/auth/login") return answer(200, user);
+    if (pathname === "/admin/usage") return answer(503, { detail: "No synthetic usage report" });
+    return answer(200, []);
+  });
+  return { page, calls, sessions };
+}
+
+try {
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+    const { page, calls } = await fixture(viewport);
+    await page.goto(app);
+    // A real 401 takes the visitor to Login, not to the outage screen.
+    await page.waitForURL("**/login");
+    await page.getByRole("link", { name: "Explore the sample walkthrough" }).click();
+    await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
+    const standard = page.getByRole("article", { name: "Platform Engineering Conference" });
+    const exception = page.getByRole("article", { name: "Distributed Systems Training" });
+    await standard.getByText("$3,000.00", { exact: true }).waitFor();
+    await exception.getByText("$3,000.01", { exact: true }).waitFor();
+    await standard.getByText(/Section 2\.1 · v1\.0/).waitFor();
+    await exception.getByText(/Section 2\.2 · v1\.0/).waitFor();
+    await standard.getByText("View sample decision history").click();
+    await standard.getByText("Budget Owner: Approved", { exact: true }).waitFor();
+    await exception.getByText("View sample decision history").click();
+    await exception.getByText(/Finance: Cleared the exception/).waitFor();
+    await exception.getByText("Budget Owner: Declined", { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.getByRole("link", { name: "Workflow guide", exact: true }).click();
+    await page.getByRole("heading", { name: "How expense pre-approval works" }).waitFor();
+    await page.getByRole("link", { name: "Explore the read-only walkthrough" }).click();
+    await page.waitForURL("**/demo");
+    await page.reload();
+    await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
+    assert.deepEqual(calls, [{ method: "GET", pathname: "/auth/me" }], "public pages must not touch the API");
+    await page.close();
+  }
+
+  const { page, calls, sessions } = await fixture();
+  let finish;
+  const pendingSession = new Promise((ready) => {
+    sessions.push((answer) => new Promise((resolve) => {
+      finish = () => resolve(answer(503, { detail: "Synthetic cold-start outage" }));
+      ready();
+    }));
+  });
+  await page.goto(app, { waitUntil: "domcontentloaded" });
+  await page.getByRole("status").filter({ hasText: "Checking your session" }).waitFor();
+  await Promise.race([pendingSession, page.waitForTimeout(5000).then(() => {
+    if (!finish) throw new Error("No session request observed");
+  })]);
+  finish();
+  await page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor();
+  assert.equal(page.url(), app + "/");
+  assert.deepEqual(calls, [{ method: "GET", pathname: "/auth/me" }]);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.waitForURL("**/login"); // a new 401 really is signed out
+  sessions.push((answer) => answer(200, user));
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill("synthetic-fixture");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("heading", { name: "My requests" }).waitFor();
+  await page.close();
+
+  const admin = await fixture();
+  admin.sessions.push(
+    (_answer, route) => route.abort("failed"),
+    (answer) => answer(200, { ...user, role: "admin" }),
+  );
+  await admin.page.goto(app + "/admin");
+  await admin.page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor();
+  await admin.page.getByRole("button", { name: "Try again" }).click();
+  await admin.page.getByRole("navigation").first().waitFor({ state: "attached" });
+  assert.equal(new URL(admin.page.url()).pathname, "/admin");
+  console.log("PASS: desktop/mobile no-account tour, zero API calls on public pages, session 401/503, retry, and protected role routing");
+} finally {
+  await browser.close();
+}

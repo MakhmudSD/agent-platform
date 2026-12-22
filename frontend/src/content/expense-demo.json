@@ -1,0 +1,39 @@
+[
+  {
+    "id": "standard",
+    "title": "Platform Engineering Conference",
+    "amount": "3000.00",
+    "kind": "conference",
+    "route": "budget_owner",
+    "evidence": {
+      "title": "Conference and Training Pre-approval Policy",
+      "version": "1.0",
+      "section": "2.1",
+      "excerpt": "Conference and training purchases up to and including $3,000 USD require budget owner approval before booking.",
+      "outcome": "standard"
+    },
+    "history": [
+      {"action": "submit", "status": "budget_owner", "actor": "Employee", "label": "Submitted for Budget Owner review"},
+      {"action": "approve", "status": "approved", "actor": "Budget Owner", "label": "Approved", "note": "Covered by the team's training budget."}
+    ]
+  },
+  {
+    "id": "exception",
+    "title": "Distributed Systems Training",
+    "amount": "3000.01",
+    "kind": "training",
+    "route": "finance",
+    "evidence": {
+      "title": "Conference and Training Pre-approval Policy",
+      "version": "1.0",
+      "section": "2.2",
+      "excerpt": "Conference and training purchases over $3,000 USD require a documented Finance exception before the budget owner can approve.",
+      "outcome": "exception"
+    },
+    "history": [
+      {"action": "submit", "status": "finance", "actor": "Employee", "label": "Submitted for Finance exception review"},
+      {"action": "resolve_exception", "status": "budget_owner", "actor": "Finance", "label": "Cleared the exception and handed it to the Budget Owner", "note": "The supplier raised the fee by one cent; the policy still requires review."},
+      {"action": "decline", "status": "declined", "actor": "Budget Owner", "label": "Declined", "note": "This quarter's training budget is already committed."}
+    ]
+  }
+]

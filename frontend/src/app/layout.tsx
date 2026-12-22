@@ -1,5 +1,4 @@
 import "./globals.css";
-import { AuthProvider } from "@/lib/auth";
 
 export const metadata = {
   title: "AX Platform",
@@ -47,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-sans text-ink bg-app">
-        <AuthProvider>{children}</AuthProvider>
+        {children}
       </body>
     </html>
   );

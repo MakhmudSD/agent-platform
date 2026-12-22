@@ -1,4 +1,6 @@
+import json
 from decimal import Decimal
+from pathlib import Path
 from unittest import TestCase
 
 from langsmith import tracing_context
@@ -31,3 +33,21 @@ class ExpensePolicyTests(TestCase):
             details = ExpenseDetails.model_validate({**DETAILS, "amount": amount})
             with tracing_context(enabled=False):
                 self.assertEqual(expense_graph.invoke({"action": "submit", "details": details})["status"], status)
+
+
+    def test_public_walkthrough_matches_the_real_policy_and_status_transitions(self):
+        samples_path = Path(__file__).resolve().parents[2] / "frontend/src/content/expense-demo.json"
+        samples = json.loads(samples_path.read_text(encoding="utf-8"))
+        self.assertEqual([sample["amount"] for sample in samples], ["3000.00", "3000.01"])
+        for sample in samples:
+            with self.subTest(sample=sample["id"]), tracing_context(enabled=False):
+                details = ExpenseDetails.model_validate({
+                    **DETAILS, "amount": sample["amount"], "kind": sample["kind"],
+                })
+                submitted = expense_graph.invoke({"action": "submit", "details": details})
+                self.assertEqual(submitted["status"], sample["route"])
+                self.assertEqual(submitted["evidence"].model_dump(), sample["evidence"])
+                self.assertEqual(sample["history"][0]["action"], "submit")
+                for event in sample["history"]:
+                    state = expense_graph.invoke({"action": event["action"], "details": details})
+                    self.assertEqual(state["status"], event["status"])

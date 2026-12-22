@@ -6,6 +6,9 @@ drafting, and role-based approval (Requester → Approver/Reviewer → Admin),
 with every state transition persisted to Postgres — not an in-memory demo.
 
 **Live**: [agent-platform-sooty.vercel.app](https://agent-platform-sooty.vercel.app)
+
+**No-account tour**: [Explore the sample decision paths](https://agent-platform-sooty.vercel.app/demo) or [read the current workflow guide](https://agent-platform-sooty.vercel.app/help). The tour is read-only, runs without a backend or model call, and uses synthetic records.
+
 Backend API: [Render health](https://ax-platform-backend-vnv0.onrender.com/health)
 Demo accounts (seeded with the password set in `DEMO_ACCOUNT_PASSWORD`): `requester@acme-demo.com` ·
 `approver@acme-demo.com` · `reviewer@acme-demo.com`
@@ -150,7 +153,7 @@ npx playwright install chromium
 npm run start -- --hostname 127.0.0.1 --port 3000
 ```
 
-With the local build running, run `node tests/expense-queue.mjs` from
+With the local build running, run `node tests/expense-queue.mjs` and `node tests/public-walkthrough.mjs` from
 `frontend/`. All API responses in this browser test are synthetic.
 
 The separate [evaluation harness](evals/agent/README.md) exercises the full

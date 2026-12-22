@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { PublicPage } from "@/components/PublicPage";
+import cases from "@/content/expense-demo.json";
+
+export const metadata = { title: "Sample expense walkthrough | AX Platform" };
+
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+export default function DemoPage() {
+  return (
+    <PublicPage>
+      <p className="mb-2 text-sm font-semibold text-accent-dark">Read-only demo · Sample data</p>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">One cent changes the approval route</h1>
+      <p className="mt-3 max-w-2xl text-text-secondary">
+        Compare two sample expenses to see how a policy sends each request to the right person.
+        No sign-in is needed. This walkthrough never submits a request or calls an AI model.
+      </p>
+      <div className="mt-7 grid items-start gap-4 md:grid-cols-2">
+        {cases.map((item) => (
+          <article key={item.id} aria-labelledby={item.id} className="min-w-0 rounded-xl border border-hairline bg-surface p-5">
+            <p className="text-sm font-semibold text-accent-dark">{item.route === "finance" ? "Finance first" : "Budget Owner first"}</p>
+            <h2 id={item.id} className="mt-2 text-lg font-semibold">{item.title}</h2>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{money.format(Number(item.amount))}</p>
+            <section className="mt-4 rounded-lg bg-app p-3">
+              <h3 className="text-sm font-semibold">Why it took this route</h3>
+              <p className="mt-1 text-xs text-text-secondary">Section {item.evidence.section} · v{item.evidence.version} · {item.evidence.title}</p>
+              <blockquote className="mt-2 border-l-2 border-accent pl-3 text-sm">{item.evidence.excerpt}</blockquote>
+            </section>
+            <details className="mt-4 rounded-lg border border-hairline p-3">
+              <summary className="cursor-pointer text-sm font-semibold">View sample decision history</summary>
+              <ol className="mt-3 space-y-3 text-sm">
+                {item.history.map((event) => (
+                  <li key={event.action} className="border-l border-hairline pl-3">
+                    <p className="font-semibold">{event.actor}: {event.label}</p>
+                    {"note" in event && <p className="mt-1 text-text-secondary">{event.note}</p>}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </article>
+        ))}
+      </div>
+      <p className="mt-6 max-w-2xl text-sm text-text-secondary">
+        Finance can clear an exception, but the Budget Owner still makes the final decision.
+        The signed-in workflow records each action and rationale. <Link className="font-semibold text-accent-dark underline" href="/help">Read the workflow guide</Link>.
+      </p>
+    </PublicPage>
+  );
+}
