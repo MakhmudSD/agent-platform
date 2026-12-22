@@ -17,7 +17,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.security import hash_password
-from app.db.models import Base, User, UserRole
+from app.db.models import Base, Notification, User, UserRole
 from app.db.session import engine, SessionLocal
 from app.routes import admin, auth, expenses
 from app.services import llm
@@ -144,6 +144,44 @@ with patch.object(llm.genai.GenerativeModel, "generate_content", side_effect=Ass
     assert saved["timeline"][2]["policy_evidence"]["section"] == "2.2"
     assert clients["budget"].get(path3).status_code == 404
     assert clients["finance"].get(path3).status_code == 200
+    assert clients["finance"].post(path3 + "/commands", json=command3).status_code == 409
+    assert clients["admin"].post(path3 + "/commands", json={**command3, "version": 3}).status_code == 409
+    assert clients["admin"].post(path3 + "/commands", json={"action": "approve", "version": 3}).status_code == 409
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 1}).status_code == 404
+    with SessionLocal() as db:
+        assert db.query(Notification).filter_by(run_id=id3, type="needs_review").count() == 1
+
+    cleared = clients["finance"].post(path3 + "/commands", json={
+        "action": "resolve_exception", "version": 3, "note": "Finance cleared only the prior amount.",
+    })
+    assert cleared.status_code == 200 and cleared.json()["status"] == "budget_owner"
+    returned_again = clients["budget"].post(path3 + "/commands", json={
+        "action": "request_changes", "version": 4, "note": "Remove the optional purchase.",
+    })
+    assert returned_again.status_code == 200 and get_backlog()[0]["responsible_role"] == "Employee"
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 4}).status_code == 404
+    downward = clients["employee"].post(path3 + "/commands", json={
+        "action": "submit", "version": 5, "details": {**revised_details, "amount": "2999.00"},
+    })
+    assert downward.status_code == 200
+    lower = downward.json()
+    assert lower["status"] == "budget_owner" and lower["evidence"]["section"] == "2.1"
+    assert lower["finance_note"] is None and lower["version"] == 6
+    assert [(event["submitted_details"]["amount"], event["policy_evidence"]["section"])
+            for event in lower["timeline"] if event["action"] == "submit"] == [
+        ("3000.00", "2.1"), ("3000.01", "2.2"), ("2999.00", "2.1"),
+    ]
+    assert "Finance cleared only the prior amount." in [event["note"] for event in lower["timeline"]]
+    assert [row["id"] for row in get_backlog()] == [id3]
+    assert get_backlog()[0]["responsible_role"] == "Budget Owner"
+    assert clients["finance"].get(path3).status_code == 404
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 4}).status_code == 409
+    assert clients["budget"].post(path3 + "/commands", json={"action": "approve", "version": 6}).status_code == 200
+    assert clients["employee"].post(path3 + "/commands", json={**command3, "version": 7}).status_code == 409
+    assert clients["budget"].post(path3 + "/commands", json={
+        "action": "request_changes", "version": 7, "note": "Cannot reopen a terminal decision.",
+    }).status_code == 409
+    assert get_backlog() == []
     assert provider.call_count == 0
     assert clients["admin"].get("/admin/usage").json()["totals"]["calls"] == 0
     print(json.dumps(records, indent=2, ensure_ascii=False))
