@@ -33,11 +33,11 @@ def _migrate_runs_user_id() -> None:
     # model, so that column would otherwise silently never appear. Additive
     # and idempotent: existing rows just get user_id = NULL (pre-auth demo
     # runs), nothing is dropped.
-    with engine.connect() as conn:
+    with engine.begin() as conn:
+        conn.execute(sql_text("SET LOCAL lock_timeout = '5s'"))
         conn.execute(sql_text(
             "ALTER TABLE runs ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE SET NULL"
         ))
-        conn.commit()
 
 
 def _migrate_userrole_enum() -> None:
@@ -62,11 +62,11 @@ def _migrate_runs_routed_to() -> None:
     # runs already existed. Existing rows get NULL (never routed by the
     # new escalation step), which the app already treats as "goes to the
     # approver queue" for backwards compatibility.
-    with engine.connect() as conn:
+    with engine.begin() as conn:
+        conn.execute(sql_text("SET LOCAL lock_timeout = '5s'"))
         conn.execute(sql_text(
             "ALTER TABLE runs ADD COLUMN IF NOT EXISTS routed_to VARCHAR(20)"
         ))
-        conn.commit()
 
 
 def _migrate_notification_columns() -> None:
@@ -79,7 +79,8 @@ def _migrate_notification_columns() -> None:
     # confidently classify (message text changed shape, or the run's
     # owner is itself NULL on a pre-auth demo run) is left NULL rather
     # than guessed at.
-    with engine.connect() as conn:
+    with engine.begin() as conn:
+        conn.execute(sql_text("SET LOCAL lock_timeout = '5s'"))
         conn.execute(sql_text(
             "ALTER TABLE notifications ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE"
         ))
@@ -101,7 +102,6 @@ def _migrate_notification_columns() -> None:
             "UPDATE notifications n SET type = 'rejected', user_id = r.user_id "
             "FROM runs r WHERE n.run_id = r.id AND n.type IS NULL AND n.message LIKE '%was rejected.'"
         ))
-        conn.commit()
 
 
 def _migrate_runs_folder_columns() -> None:
@@ -110,14 +110,14 @@ def _migrate_runs_folder_columns() -> None:
     # is a brand-new table so create_all() handles it; this only patches
     # the existing runs table. Existing rows get archived = false,
     # folder_id = NULL -- nothing is hidden or filed by default.
-    with engine.connect() as conn:
+    with engine.begin() as conn:
+        conn.execute(sql_text("SET LOCAL lock_timeout = '5s'"))
         conn.execute(sql_text(
             "ALTER TABLE runs ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT false"
         ))
         conn.execute(sql_text(
             "ALTER TABLE runs ADD COLUMN IF NOT EXISTS folder_id UUID REFERENCES folders(id) ON DELETE SET NULL"
         ))
-        conn.commit()
 
 
 def _migrate_run_feedback_admin_reply() -> None:
@@ -125,10 +125,10 @@ def _migrate_run_feedback_admin_reply() -> None:
     # itself already existed (create_all() made it), admin_reply/
     # admin_reply_at were added after. Existing rows get NULL (no reply
     # yet), nothing backfilled or guessed.
-    with engine.connect() as conn:
+    with engine.begin() as conn:
+        conn.execute(sql_text("SET LOCAL lock_timeout = '5s'"))
         conn.execute(sql_text("ALTER TABLE run_feedback ADD COLUMN IF NOT EXISTS admin_reply TEXT"))
         conn.execute(sql_text("ALTER TABLE run_feedback ADD COLUMN IF NOT EXISTS admin_reply_at TIMESTAMPTZ"))
-        conn.commit()
 
 
 def _seed_demo_accounts(db) -> None:
@@ -155,6 +155,7 @@ def _seed_demo_accounts(db) -> None:
 
 def migrate_run_stopped_status():
     with engine.begin() as conn:
+        conn.execute(sql_text("SET LOCAL lock_timeout = '5s'"))
         conn.execute(sql_text("ALTER TYPE runstatus ADD VALUE IF NOT EXISTS 'STOPPED'"))
 
 

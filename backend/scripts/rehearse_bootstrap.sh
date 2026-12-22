@@ -8,7 +8,9 @@ pg="$(pg_config --bindir)"
 unset PGSERVICE PGSERVICEFILE PGHOSTADDR PGUSER PGPORT PGPASSWORD PGOPTIONS PGDATABASE PGHOST PGSSLMODE
 export PGPASSFILE="$work/unused-pgpass"
 python="${PYTHON:-python3}"
+locker=""
 cleanup() {
+  if [[ -n "$locker" ]]; then kill "$locker" 2>/dev/null || true; fi
   "$pg/pg_ctl" -D "$work/data" -m immediate -w stop >/dev/null 2>&1 || true
   rm -rf "$work"
 }
@@ -161,6 +163,42 @@ psql_fixture ax_rollback < "$work/before.sql" >/dev/null
 dump ax_rollback > "$work/restored.sql"
 cmp "$work/before.sql" "$work/restored.sql"
 echo "PASS: representative legacy notification upgrade, repeatability and exact pre-upgrade snapshot restore."
+# Hold a lock long enough to distinguish timeout from waiting for release.
+"$pg/psql" -X -v ON_ERROR_STOP=1 -h "$work" -d ax_bootstrap \
+  -c "BEGIN; LOCK TABLE runs IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(30);" > "$work/locker.log" 2>&1 &
+locker=$!
+lock_ready=0
+for attempt in {1..50}; do
+  if [[ "$("$pg/psql" -X -At -h "$work" -d ax_bootstrap -c     "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE relation='runs'::regclass AND mode='AccessExclusiveLock' AND granted)")" == t ]]; then
+    lock_ready=1
+    break
+  fi
+  sleep 0.1
+done
+if [[ "$lock_ready" != 1 ]]; then
+  echo "ERROR: synthetic runs lock was not established" >&2
+  exit 1
+fi
+elapsed_start=$SECONDS
+if seed > "$work/locked-seed.log" 2>&1; then
+  echo "ERROR: bootstrap succeeded despite held runs lock" >&2
+  exit 1
+fi
+grep -F "canceling statement due to lock timeout" "$work/locked-seed.log" >/dev/null
+grep -F "ALTER TABLE runs ADD COLUMN IF NOT EXISTS user_id" "$work/locked-seed.log" >/dev/null
+if (( SECONDS - elapsed_start >= 20 )); then
+  echo "ERROR: bootstrap exceeded the bounded lock-test budget" >&2
+  exit 1
+fi
+# Cancel the synthetic session's sleep to let psql disconnect, then prove recovery.
+"$pg/psql" -X -At -h "$work" -d ax_bootstrap -c   "SELECT pg_cancel_backend(pid) FROM pg_locks WHERE relation='runs'::regclass AND mode='AccessExclusiveLock' AND granted" >/dev/null
+wait "$locker" || true
+locker=""
+seed
+dump ax_bootstrap > "$work/recovered.sql"
+cmp "$work/after.sql" "$work/recovered.sql"
+echo "PASS: held runs lock gives bounded failure, followed by an unchanged successful retry."
+
 psql_fixture ax_bootstrap <<'SQL'
 ALTER TYPE userrole ADD VALUE 'FIXTURE_UNEXPECTED_ROLE';
 SQL
