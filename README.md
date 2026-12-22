@@ -6,7 +6,7 @@ drafting, and role-based approval (Requester → Approver/Reviewer → Admin),
 with every state transition persisted to Postgres — not an in-memory demo.
 
 **Live**: [agent-platform-sooty.vercel.app](https://agent-platform-sooty.vercel.app)
-Backend API: `https://ax-platform-backend.onrender.com`
+Backend API: [Render health](https://ax-platform-backend-vnv0.onrender.com/health)
 Demo accounts (seeded with the password set in `DEMO_ACCOUNT_PASSWORD`): `requester@acme-demo.com` ·
 `approver@acme-demo.com` · `reviewer@acme-demo.com`
 
@@ -126,6 +126,36 @@ npm run dev
 Open `http://localhost:3000`. Try: *"I need to expense a conference ticket,
 about $2400"* — the agent asks a clarifying question, retrieves the
 relevant mock policy, drafts a structured request, and stops for approval.
+
+## Validate a change
+
+GitHub Actions runs the offline backend regressions and a frontend production
+build with a mocked-browser queue test on pull requests targeting `main`
+and pushes to `main`. No deployment
+credentials, hosted database, or Gemini API key are used. The workflow does
+not deploy either app.
+
+To run the same core checks locally, use a clean checkout with no backend
+`.env` (or any production settings exported):
+
+```bash
+cd backend
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -t . -v
+
+cd ../frontend
+npm ci
+npm run build
+npx playwright install chromium
+npm run start -- --hostname 127.0.0.1 --port 3000
+```
+
+With the local build running, run `node tests/expense-queue.mjs` from
+`frontend/`. All API responses in this browser test are synthetic.
+
+The separate [evaluation harness](evals/agent/README.md) exercises the full
+LangGraph workflow with a dedicated local database. Its live lane is opt-in
+and can incur model charges.
 
 ## What's real vs. what's mocked
 - **Real**: the state machine, suspend/resume persistence, hybrid
