@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { useAuth } from "@/lib/auth";
+import { api } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, signup } = useAuth();
 
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
@@ -25,7 +25,7 @@ export default function LoginPage() {
       // Admin gets its own dedicated console (see app/admin/layout.tsx) --
       // sent straight there rather than into the requester/decider app,
       // which it doesn't otherwise use.
-      const loggedIn = mode === "login" ? await login(email, password) : await signup(email, name, password);
+      const loggedIn = mode === "login" ? await api.login(email, password) : await api.signup(email, name, password);
       router.push(loggedIn.role === "admin" ? "/admin" : "/");
     } catch (err: any) {
       setError(err.message || "Something went wrong.");
@@ -44,6 +44,14 @@ export default function LoginPage() {
             {mode === "login" ? "Sign in to continue" : "Create an account"}
           </p>
         </div>
+
+        <section aria-label="Public demo" className="mb-4 rounded-xl border border-hairline bg-surface px-5 py-4">
+          <p className="text-sm text-text-secondary">See how AX routes expenses and records human decisions. No account needed.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold">
+            <Link href="/demo" className="rounded-lg bg-accent px-3 py-2 text-white">Explore the sample walkthrough</Link>
+            <Link href="/help" className="text-accent-dark underline">Workflow guide</Link>
+          </div>
+        </section>
 
         <form onSubmit={handleSubmit} className="bg-panel border border-hairline rounded-xl shadow-sm p-6 space-y-4">
           {mode === "signup" && (
@@ -87,7 +95,7 @@ export default function LoginPage() {
             />
           </label>
 
-          {error && <p className="text-xs text-warning-strong">{error}</p>}
+          {error && <p role="alert" className="text-xs text-warning-strong">{error}</p>}
 
           <button
             type="submit"
@@ -126,7 +134,7 @@ export default function LoginPage() {
           Demo environment · Sample data only
         </p>
         <p className="text-center text-[11px] text-text-tertiary mt-1">
-          Use the demo credentials supplied with your walkthrough.
+          Sign in if you have an AX workspace account.
         </p>
       </div>
     </div>

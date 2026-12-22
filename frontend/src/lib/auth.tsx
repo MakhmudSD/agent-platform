@@ -1,45 +1,57 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, AuthUser } from "@/lib/api";
+import { api, ApiError, type AuthUser } from "@/lib/api";
 
-type AuthContextValue = {
-  user: AuthUser | null;
+type Session =
+  | { status: "loading" | "signed-out" | "unavailable"; user: null }
+  | { status: "signed-in"; user: AuthUser };
+
+type AuthContextValue = Session & {
   loading: boolean;
-  login: (email: string, password: string) => Promise<AuthUser>;
-  signup: (email: string, name: string, password: string) => Promise<AuthUser>;
+  retrySession: () => void;
   logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState<Session>({ status: "loading", user: null });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    api.me().then(setUser).catch(() => setUser(null)).finally(() => setLoading(false));
-  }, []);
+    const controller = new AbortController();
+    let active = true;
+    // Allow time for a free-tier service to wake up, but never leave the shell
+    // blank indefinitely. An abort is a connection failure, not a logout.
+    const timeout = window.setTimeout(() => controller.abort(), 60_000);
+    api.me(controller.signal).then((user) => {
+      if (active) setSession({ status: "signed-in", user });
+    }).catch((error: unknown) => {
+      if (active) setSession({
+        status: error instanceof ApiError && error.status === 401 ? "signed-out" : "unavailable",
+        user: null,
+      });
+    }).finally(() => window.clearTimeout(timeout));
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [attempt]);
 
-  async function login(email: string, password: string) {
-    const loggedIn = await api.login(email, password);
-    setUser(loggedIn);
-    return loggedIn;
-  }
-
-  async function signup(email: string, name: string, password: string) {
-    const created = await api.signup(email, name, password);
-    setUser(created);
-    return created;
+  function retrySession() {
+    setSession({ status: "loading", user: null });
+    setAttempt((value) => value + 1);
   }
 
   async function logout() {
     await api.logout();
-    setUser(null);
+    setSession({ status: "signed-out", user: null });
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ ...session, loading: session.status === "loading", retrySession, logout }}>
       {children}
     </AuthContext.Provider>
   );

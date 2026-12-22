@@ -145,11 +145,18 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return res.json();
 }
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, { credentials: "include" });
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, { credentials: "include", signal });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
-    throw new Error(detail?.detail || `API error ${res.status} on ${path}`);
+    throw new ApiError(res.status, typeof detail?.detail === "string" ? detail.detail : `API error ${res.status} on ${path}`);
   }
   return res.json();
 }
@@ -196,7 +203,7 @@ export const api = {
 
   logout: () => post<{ ok: boolean }>("/auth/logout", {}),
 
-  me: () => get<AuthUser>("/auth/me"),
+  me: (signal?: AbortSignal) => get<AuthUser>("/auth/me", signal),
 
   startRun: (message: string) => post<RunResponse>("/runs", { message }),
 
