@@ -128,7 +128,16 @@ with patch.object(llm.genai.GenerativeModel, "generate_content", side_effect=Ass
     assert get_backlog()[0]["responsible_role"] == "Employee"
     revised_details = {**body3["details"], "amount": "3000.01"}
     command3 = {"action": "submit", "version": 2, "details": revised_details}
-    assert clients["other"].post(path3 + "/commands", json=command3).status_code == 404
+    assert returned.json()["version"] == command3["version"]
+    for hidden_role in ("other", "budget", "finance"):
+        assert clients[hidden_role].get(path3).status_code == 404
+        assert clients[hidden_role].post(path3 + "/commands", json=command3).status_code == 404
+    admin_current = clients["admin"].get(path3)
+    assert admin_current.status_code == 200 and admin_current.json()["version"] == command3["version"]
+    denied_admin = clients["admin"].post(path3 + "/commands", json=command3)
+    assert denied_admin.status_code == 409
+    assert denied_admin.json()["detail"] == "This action is unavailable for the current request and role."
+    assert clients["employee"].get(path3).json()["timeline"] == returned.json()["timeline"]
     assert clients["employee"].post(path3 + "/commands", json={"action": "submit", "version": 2}).status_code == 409
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda _: clients["employee"].post(path3 + "/commands", json=command3), (1, 2)))
@@ -195,6 +204,35 @@ with patch.object(llm.genai.GenerativeModel, "generate_content", side_effect=Ass
         "action": "request_changes", "version": 7, "note": "Cannot reopen a terminal decision.",
     }).status_code == 409
     assert get_backlog() == []
+    # An increase that remains above policy threshold cannot reuse Finance clearance.
+    id4 = str(UUID(int=4))
+    path4 = f"/expenses/{id4}"
+    over_details = {**body3["details"], "amount": "3200.00"}
+    over = clients["employee"].post("/expenses", json={"id": id4, "details": over_details})
+    assert over.status_code == 201 and over.json()["status"] == "finance"
+    prior_approval = clients["finance"].post(path4 + "/commands", json={
+        "action": "resolve_exception", "version": 1, "note": "Finance cleared only the original $3,200.",
+    })
+    assert prior_approval.status_code == 200 and prior_approval.json()["status"] == "budget_owner"
+    change = clients["budget"].post(path4 + "/commands", json={
+        "action": "request_changes", "version": 2, "note": "Include the additional registration cost.",
+    })
+    assert change.status_code == 200 and change.json()["status"] == "changes_requested"
+    higher = clients["employee"].post(path4 + "/commands", json={
+        "action": "submit", "version": 3, "details": {**over_details, "amount": "3600.00"},
+    })
+    assert higher.status_code == 200
+    higher_record = higher.json()
+    assert higher_record["status"] == "finance" and higher_record["version"] == 4
+    assert higher_record["finance_note"] is None
+    assert higher_record["timeline"][:-1] == change.json()["timeline"]
+    assert [(event["submitted_details"]["amount"], event["policy_evidence"]["section"])
+            for event in higher_record["timeline"] if event["action"] == "submit"] == [
+        ("3200.00", "2.2"), ("3600.00", "2.2"),
+    ]
+    assert higher_record["timeline"][1]["note"] == "Finance cleared only the original $3,200."
+    assert clients["budget"].post(path4 + "/commands", json={"action": "approve", "version": 4}).status_code == 404
+    assert [(row["id"], row["responsible_role"]) for row in get_backlog()] == [(id4, "Finance")]
     assert provider.call_count == 0
     assert clients["admin"].get("/admin/usage").json()["totals"]["calls"] == 0
     print(json.dumps(records, indent=2, ensure_ascii=False))
