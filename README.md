@@ -49,8 +49,10 @@ see the incident writeup below.
   token usage and cost (USD + KRW, derived from actual `token_usage`
   events, not estimated), and conversation feedback (thumbs up/down with
   admin replies that notify the original rater). The read-only Expense backlog
-  shows the oldest unresolved record update first, the responsible role, and update age
-  at the last refresh. No polling, assignment, or reminders are added.
+  shows the oldest known unresolved stage first, the responsible role, and stage age
+  at the last refresh. Stage age is derived from versioned expense actions,
+  not record edits; incomplete histories show unknown and sort last. No polling,
+  assignment, or reminders are added.
 - Every role gets a notification feed, per-type notification preferences,
   a per-agent "user guide" explainer (modal + standalone `/help` page), and
   folder-based conversation organization.

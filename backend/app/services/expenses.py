@@ -3,11 +3,11 @@ from uuid import UUID
 
 from langsmith import tracing_context
 from pydantic import BaseModel
-from sqlalchemy import or_, select
+from sqlalchemy import Numeric, and_, case, cast, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models import Run, RunStatus, User
+from app.db.models import Run, RunEvent, RunStatus, User
 from app.core.run_trace import collect, persist_steps, trace_step
 from app.orchestrator.audit import log_event, notify
 from app.orchestrator.expense import (
@@ -71,21 +71,93 @@ class ExpenseBacklogRow(BaseModel):
     requester: str
     stage: Status
     responsible_role: str
-    last_updated_at: datetime
+    stage_entered_at: datetime | None
+    last_updated_at: datetime  # Retained for deployed clients during rollout.
+
+
+def _event_version(value):
+    # Never cast historical malformed JSON. Numeric handles very large
+    # integral values without PostgreSQL integer overflow.
+    text = value.astext
+    return case(
+        (and_(func.jsonb_typeof(value) == "number", text.op("~")(r"^[1-9][0-9]*$")), cast(text, Numeric)),
+    )
 
 
 def expense_backlog(db: Session) -> list[ExpenseBacklogRow]:
-    # Reuse the same status mapping as commands. Filtering in SQL before the
-    # limit prevents completed requests from hiding older pending items.
+    # Compute the age before the global 100-row limit: unrelated updates
+    # cannot push the oldest pending stage out of the visible backlog.
     active_statuses = {_DATABASE_STATUS[stage][0] for stage in _PENDING_ROLES}
-    runs = db.scalars(select(Run).where(
-        Run.workflow_type == WORKFLOW, Run.status.in_(active_statuses),
-    ).order_by(Run.updated_at.asc(), Run.id.asc()).limit(100))
+    pending = select(
+        Run.id,
+        Run.draft["expense_status"].astext.label("stage"),
+        _event_version(Run.draft["version"]).label("version"),
+    ).where(
+        Run.workflow_type == WORKFLOW,
+        Run.status.in_(active_statuses),
+        Run.draft["expense_status"].astext.in_(_PENDING_ROLES),
+    ).cte("pending_expenses")
+
+    action = RunEvent.payload["action"].astext
+    outcome = RunEvent.payload["policy_evidence"]["outcome"].astext
+    # These are the persisted historical actions, including before the stage
+    # age view existed. Do not interpret arbitrary audit events as decisions.
+    event_stage = case(
+        (and_(action == "submit", outcome == "standard"), "budget_owner"),
+        (and_(action == "submit", outcome == "exception"), "finance"),
+        (action == "request_changes", "changes_requested"),
+        (action == "resolve_exception", "budget_owner"),
+        (action == "approve", "approved"),
+        (action == "decline", "declined"),
+    )
+    expense_events = select(
+        RunEvent.id, RunEvent.run_id, RunEvent.created_at,
+        _event_version(RunEvent.payload["version"]).label("version"),
+        event_stage.label("stage"), action.label("action"),
+    ).join(pending, pending.c.id == RunEvent.run_id).where(
+        RunEvent.event_type == "expense_action",
+    ).cte("expense_events")
+
+    event = expense_events.c
+    chronological = (event.created_at.asc().nulls_last(), event.version.asc().nulls_last(), event.id.asc())
+    newest_first = (event.created_at.desc().nulls_first(), event.version.desc().nulls_first(), event.id.desc())
+    ordered = select(
+        event.run_id, event.created_at, event.stage, event.version, event.action,
+        func.row_number().over(partition_by=event.run_id, order_by=newest_first).label("newest"),
+        func.lag(event.stage).over(partition_by=event.run_id, order_by=chronological).label("previous"),
+        func.lag(event.version).over(partition_by=event.run_id, order_by=chronological).label("previous_version"),
+    ).cte("ordered_expense_actions")
+
+    current = ordered.c
+    expected_version = func.coalesce(current.previous_version, 0) + 1
+    valid_chain = and_(
+        current.stage.is_not(None), current.created_at.is_not(None), current.version.is_not(None),
+        current.version == expected_version,
+        or_(current.version > 1, current.action == "submit"),
+    )
+    history = select(
+        current.run_id,
+        func.bool_and(func.coalesce(valid_chain, False)).label("trusted"),
+        func.max(case((current.newest == 1, current.version))).label("latest_version"),
+        func.max(case((current.newest == 1, current.stage))).label("latest_stage"),
+        func.max(case(
+            (current.stage.is_distinct_from(current.previous), current.created_at),
+        )).label("stage_entry"),
+    ).group_by(current.run_id).cte("expense_transition_history")
+
+    stage_entered = case((and_(
+        history.c.trusted,
+        history.c.latest_version == pending.c.version,
+        history.c.latest_stage == pending.c.stage,
+    ), history.c.stage_entry)).label("stage_entered")
+    rows = db.execute(select(Run, stage_entered).join(pending, pending.c.id == Run.id).outerjoin(
+        history, history.c.run_id == Run.id,
+    ).order_by(stage_entered.asc().nulls_last(), Run.id.asc()).limit(100))
     return [ExpenseBacklogRow(
         id=run.id, title=run.draft["details"]["title"], requester=run.requester_name,
         stage=run.draft["expense_status"], responsible_role=_PENDING_ROLES[run.draft["expense_status"]],
-        last_updated_at=run.updated_at,
-    ) for run in runs if run.draft.get("expense_status") in _PENDING_ROLES]
+        stage_entered_at=started, last_updated_at=run.updated_at,
+    ) for run, started in rows]
 
 
 def _visible_runs(user: User):

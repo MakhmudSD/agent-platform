@@ -62,7 +62,10 @@ async function fixture(viewport) {
       return secondBacklog.then(() => answer(200, [{
         id: "pending-fixture", title: "Synthetic training revision", requester: "Fixture Employee",
         stage: "changes_requested", responsible_role: "Employee",
-        last_updated_at: new Date(Date.now() - 25 * 3600 * 1000).toISOString(),
+        stage_entered_at: new Date(Date.now() - 25 * 3600 * 1000).toISOString(),
+      }, {
+        id: "legacy-fixture", title: "Unverified legacy stage", requester: "Fixture Employee",
+        stage: "budget_owner", responsible_role: "Budget Owner", stage_entered_at: null,
       }]));
     }
     if (pathname === "/admin/usage") return answer(503, { detail: "No synthetic usage report" });
@@ -186,6 +189,8 @@ try {
   await backlog.getByRole("rowheader", { name: /Synthetic training revision/ }).waitFor();
   await backlog.getByText("Employee", { exact: true }).waitFor();
   await backlog.getByText("1d 1h", { exact: true }).waitFor();
+  const legacy = backlog.getByRole("row").filter({ hasText: "Unverified legacy stage" });
+  assert.equal(await legacy.getByText("Unknown", { exact: true }).count(), 2);
   assert.equal(admin.calls.filter((call) => call.pathname === "/admin/expense-backlog").length, 2);
   await admin.page.close();
   console.log("PASS: desktop/mobile no-account tour, zero API calls on public pages, session 401/503, retry, and protected role routing");

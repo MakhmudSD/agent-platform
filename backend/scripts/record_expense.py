@@ -1,11 +1,14 @@
 """Record real FastAPI responses over a disposable Unix-socket PostgreSQL database."""
 import json
 import os
+import sys
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID
 
+from sqlalchemy import event as sql_event, text
 from sqlalchemy.engine import make_url
 
 uri = make_url(os.environ["DATABASE_URL"])
@@ -17,7 +20,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.security import hash_password
-from app.db.models import Base, Notification, User, UserRole
+from app.db.models import Base, Notification, Run, RunEvent, RunStatus, User, UserRole
 from app.db.session import engine, SessionLocal
 from app.routes import admin, auth, expenses
 from app.services import llm
@@ -233,6 +236,83 @@ with patch.object(llm.genai.GenerativeModel, "generate_content", side_effect=Ass
     assert higher_record["timeline"][1]["note"] == "Finance cleared only the original $3,200."
     assert clients["budget"].post(path4 + "/commands", json={"action": "approve", "version": 4}).status_code == 404
     assert [(row["id"], row["responsible_role"]) for row in get_backlog()] == [(id4, "Finance")]
+    # Status age derives from successful transitions, not record edits or retries.
+    higher_stage_start = get_backlog()[0]["stage_entered_at"]
+    assert datetime.fromisoformat(higher_stage_start) > datetime.fromisoformat(saved["timeline"][-1]["created_at"])
+    assert datetime.fromisoformat(higher_stage_start) == datetime.fromisoformat(higher_record["timeline"][-1]["created_at"])
+    id5 = str(UUID(int=5))
+    latest = clients["employee"].post("/expenses", json={"id": id5, "details": {**over_details, "title": "Other pending review"}})
+    assert latest.status_code == 201
+    assert [row["id"] for row in get_backlog()] == [id4, id5]
+    with SessionLocal() as db:
+        db.get(Run, id4).archived = True  # advances generic Run.updated_at
+        db.commit()
+    assert [row["id"] for row in get_backlog()] == [id4, id5]
+    assert get_backlog()[0]["stage_entered_at"] == higher_stage_start
+    rejected_attempt = clients["finance"].post(path4 + "/commands", json={"action": "resolve_exception", "version": 3})
+    assert rejected_attempt.status_code == 409
+    assert get_backlog()[0]["stage_entered_at"] == higher_stage_start
+
+    with SessionLocal() as db:
+        run = db.get(Run, id4)
+        previous = datetime.fromisoformat(higher_stage_start)
+        run.draft = {**run.draft, "version": 6}
+        # Synthetic history from a possible future same-stage action: same
+        # outcome, distinct version, tied timestamp, and intentionally lower ID.
+        later = previous + timedelta(seconds=1)
+        for version, event_id in [(5, 5), (6, 4)]:
+            db.add(RunEvent(id=str(UUID(int=event_id)), run_id=id4, event_type="expense_action", created_at=later, payload={
+                "action": "submit", "version": version, "policy_evidence": {"outcome": "exception"},
+            }))
+        db.add(RunEvent(run_id=id4, event_type="test_unrelated_metadata", created_at=later + timedelta(seconds=1), payload={}))
+        db.commit()
+    assert get_backlog()[0]["stage_entered_at"] == higher_stage_start
+
+    # Two runs with the same entered-at timestamp must sort by ID, not query order.
+    id6, id7, id8 = (str(UUID(int=i)) for i in (6, 7, 8))
+    with SessionLocal() as db:
+        owner_id = db.get(Run, id4).user_id
+        for ident in (id6, id7, id8):
+            db.add(Run(id=ident, user_id=owner_id, requester_name="Test history", workflow_type="expense_preapproval",
+                       status=RunStatus.AWAITING_APPROVAL, routed_to="reviewer",
+                       draft={"details": {"title": "Synthetic historical row"}, "expense_status": "finance", "version": 1}))
+        db.flush()
+        entered = datetime.fromisoformat(higher_stage_start)
+        for ident in (id6, id7):
+            # id6 has a matching event at the same time; id7 disagrees with its stored stage.
+            db.add(RunEvent(run_id=ident, event_type="expense_action", created_at=entered, payload={
+                "action": "submit", "version": 1, "policy_evidence": {"outcome": "exception" if ident == id6 else "standard"},
+            }))
+        db.commit()
+    backlog = get_backlog()
+    assert [row["id"] for row in backlog] == [id4, id6, id5, id7, id8]
+    assert [row["stage_entered_at"] for row in backlog[-2:]] == [None, None]
+
+    if os.environ.get("AX_STAGE_QUERY_PLAN"):
+        # Benchmark only disposable synthetic history, not production records.
+        with engine.begin() as conn:
+            conn.execute(text("""INSERT INTO runs (id, requester_name, workflow_type, status, draft, archived, created_at, updated_at)
+                SELECT md5('ax-terminal-' || n)::uuid, 'Synthetic terminal', 'expense_preapproval',
+                       'FINALIZED', '{}'::jsonb, false, now(), now()
+                FROM generate_series(1, 2000) n"""))
+            conn.execute(text("""INSERT INTO run_events (id, run_id, event_type, payload, created_at)
+                SELECT md5('ax-terminal-event-' || n)::uuid, md5('ax-terminal-' || n)::uuid,
+                       'expense_action', jsonb_build_object('action','approve','version',1), now()
+                FROM generate_series(1, 2000) n"""))
+            conn.execute(text("ANALYZE runs"))
+            conn.execute(text("ANALYZE run_events"))
+        captured = []
+        def remember(_conn, _cursor, statement, parameters, _context, _many):
+            if statement.startswith("WITH pending_expenses AS"):
+                captured.append((statement, parameters))
+        sql_event.listen(engine, "before_cursor_execute", remember)
+        assert [row["id"] for row in get_backlog()] == [id4, id6, id5, id7, id8]
+        sql_event.remove(engine, "before_cursor_execute", remember)
+        assert len(captured) == 1
+        with engine.connect() as conn:
+            statement, parameters = captured[0]
+            for line in conn.exec_driver_sql("EXPLAIN (ANALYZE, BUFFERS) " + statement, parameters).scalars():
+                print(line, file=sys.stderr)
     assert provider.call_count == 0
     assert clients["admin"].get("/admin/usage").json()["totals"]["calls"] == 0
     print(json.dumps(records, indent=2, ensure_ascii=False))
