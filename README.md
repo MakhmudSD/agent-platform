@@ -217,6 +217,13 @@ or startup (API). It must identify the exact artifact; missing identity is
   rollback on a disposable copy. Don't run seed against production as a
   diagnostic or switch the startup path without staged migration and
   rollback validation.
+- With local PostgreSQL and pgvector installed, `bash backend/scripts/rehearse_bootstrap.sh`
+  runs the exact non-embedding bootstrap twice in a new, socket-only database.
+  It compares both dumps and asserts key foreign keys, columns, enum labels,
+  and empty tables. It accepts no database URL and starts with an empty demo
+  password and API key. This checks repeatable **fresh bootstrap**, not
+  upgrading an older populated schema or proving rollback. It is an
+  operator-run rehearsal, not an extra cloud job.
 - Python requirements specify mostly minimum versions, so reinstalling the
   same commit can resolve newer packages. Capture the known-good deploy
   environment and test a constraints file in CI/staging before pinning
