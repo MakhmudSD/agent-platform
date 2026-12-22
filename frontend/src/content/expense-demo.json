@@ -13,9 +13,20 @@
       "outcome": "standard"
     },
     "history": [
-      {"action": "submit", "status": "budget_owner", "actor": "Employee", "label": "Submitted for Budget Owner review"},
-      {"action": "approve", "status": "approved", "actor": "Budget Owner", "label": "Approved", "note": "Covered by the team's training budget."}
-    ]
+      {
+        "action": "submit",
+        "actor": "Employee",
+        "status": "budget_owner",
+        "note": null
+      },
+      {
+        "action": "approve",
+        "actor": "Budget Owner",
+        "status": "approved",
+        "note": null
+      }
+    ],
+    "blocked_attempt": null
   },
   {
     "id": "exception",
@@ -31,9 +42,30 @@
       "outcome": "exception"
     },
     "history": [
-      {"action": "submit", "status": "finance", "actor": "Employee", "label": "Submitted for Finance exception review"},
-      {"action": "resolve_exception", "status": "budget_owner", "actor": "Finance", "label": "Cleared the exception and handed it to the Budget Owner", "note": "The supplier raised the fee by one cent; the policy still requires review."},
-      {"action": "decline", "status": "declined", "actor": "Budget Owner", "label": "Declined", "note": "This quarter's training budget is already committed."}
-    ]
+      {
+        "action": "submit",
+        "actor": "Employee",
+        "status": "finance",
+        "note": null
+      },
+      {
+        "action": "resolve_exception",
+        "actor": "Finance",
+        "status": "budget_owner",
+        "note": "Finance documented the one-cent policy exception."
+      },
+      {
+        "action": "decline",
+        "actor": "Budget Owner",
+        "status": "declined",
+        "note": "This quarter's training budget is already committed."
+      }
+    ],
+    "blocked_attempt": {
+      "actor": "Budget Owner",
+      "at_version": 1,
+      "before": "Finance handoff",
+      "http_status": 404
+    }
   }
 ]

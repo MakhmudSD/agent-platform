@@ -26,7 +26,9 @@ export default function LoginPage() {
       // sent straight there rather than into the requester/decider app,
       // which it doesn't otherwise use.
       const loggedIn = mode === "login" ? await api.login(email, password) : await api.signup(email, name, password);
-      router.push(loggedIn.role === "admin" ? "/admin" : "/");
+      const next = new URLSearchParams(location.search).get("next");
+      const workspace = next?.startsWith("/workspace?") ? "/workspace?" + new URLSearchParams(next.slice(11)).toString() : "/workspace";
+      router.push(loggedIn.role === "admin" ? "/admin" : workspace);
     } catch (err: any) {
       setError(err.message || "Something went wrong.");
     } finally {

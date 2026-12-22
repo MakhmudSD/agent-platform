@@ -56,7 +56,7 @@ try {
   const focus = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
   // A successful empty result and a failed refresh are mutually exclusive.
-  await page.goto(app, { waitUntil: "domcontentloaded" });
+  await page.goto(app + "/workspace", { waitUntil: "domcontentloaded" });
   await clear.waitFor();
   requests.push((route) => route.fulfill(response(503, { detail: "fixture" })));
   await refresh.click();

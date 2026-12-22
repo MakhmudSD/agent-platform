@@ -84,7 +84,7 @@ export function ExpenseWorkspace() {
     const item = await api.createExpense(submission.current.id, details);
     submission.current = null;
     changed(item);
-    router.replace(`/?expense=${item.id}`);
+    router.replace(`/workspace?expense=${item.id}`);
   }
 
   const hasDetail = Boolean(creating || selectedId);
@@ -99,7 +99,7 @@ export function ExpenseWorkspace() {
           </div>
           {employee && !creating && (
             <button className={`min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-semibold text-white ${hasDetail ? "hidden lg:inline-flex" : "inline-flex"}`}
-              onClick={() => { setMessage(""); router.push("/?new=expense"); }}>
+              onClick={() => { setMessage(""); router.push("/workspace?new=expense"); }}>
               <Icon name="add" size={17} /> New expense
             </button>
           )}
@@ -124,7 +124,7 @@ export function ExpenseWorkspace() {
                 <li key={item.id}>
                   <button type="button" aria-current={selectedId === item.id ? "true" : undefined}
                     className={`block w-full border-l-2 px-3 py-2.5 text-left hover:bg-app ${selectedId === item.id ? "border-accent bg-accent-tint" : "border-transparent"}`}
-                    onClick={() => { setMessage(""); router.push(`/?expense=${item.id}`); }}>
+                    onClick={() => { setMessage(""); router.push(`/workspace?expense=${item.id}`); }}>
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate text-sm font-semibold">{item.details.title}</span>
                       <span className="shrink-0 text-sm font-medium tabular-nums">{money.format(Number(item.details.amount))}</span>
@@ -138,7 +138,7 @@ export function ExpenseWorkspace() {
           <section aria-label="Expense details" className={`min-w-0 overflow-hidden rounded-xl border border-hairline bg-surface ${hasDetail ? "" : "hidden lg:block"}`}>
             {hasDetail && (
               <button type="button" className="flex min-h-10 items-center gap-1.5 px-3 text-sm font-medium text-accent-dark lg:hidden"
-                onClick={() => { submission.current = null; router.push("/"); }}>
+                onClick={() => { submission.current = null; router.push("/workspace"); }}>
                 <Icon name="arrow_back" size={16} /> Back to requests
               </button>
             )}
@@ -146,7 +146,7 @@ export function ExpenseWorkspace() {
               <div className="space-y-3 p-3.5 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-semibold">New expense</h2>
-                  <button className="text-sm font-medium text-text-secondary" onClick={() => { submission.current = null; router.push("/"); }}>Cancel</button>
+                  <button className="text-sm font-medium text-text-secondary" onClick={() => { submission.current = null; router.push("/workspace"); }}>Cancel</button>
                 </div>
                 <ExpenseForm onSubmit={submit} />
               </div>
@@ -160,7 +160,7 @@ export function ExpenseWorkspace() {
                   changed(result);
                   if (action === "resolve_exception" || action === "request_changes") {
                     setMessage(action === "resolve_exception" ? "Exception recorded and sent to the budget owner." : "Request returned to the employee.");
-                    router.replace("/");
+                    router.replace("/workspace");
                   }
                 }} />
             ) : (

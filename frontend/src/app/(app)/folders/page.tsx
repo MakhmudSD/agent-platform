@@ -41,7 +41,7 @@ export default function Folders() {
 
   useEffect(() => {
     if (!authLoading && !user) router.push("/login");
-    if (!authLoading && user && user.role !== "requester" && user.role !== "admin") router.push("/");
+    if (!authLoading && user && user.role !== "requester" && user.role !== "admin") router.push("/workspace");
   }, [authLoading, user, router]);
 
   useEffect(() => {
@@ -154,7 +154,7 @@ export default function Folders() {
                 return (
                   <div
                     key={r.run_id}
-                    onClick={() => router.push(`/?run=${r.run_id}`)}
+                    onClick={() => router.push(`/workspace?run=${r.run_id}`)}
                     className="flex flex-col gap-2.5 text-left p-4 rounded-xl bg-card shadow-card hover:bg-neutral-fill/30 transition-colors cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2">
