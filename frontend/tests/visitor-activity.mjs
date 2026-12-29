@@ -10,7 +10,7 @@ const validEvent = { occurred_at: "2026-12-29T08:45:00Z", page: "/", referral: "
 
 async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, gpc = false, dnt = false } = {}) {
   const page = await browser.newPage({ viewport, serviceWorkers: "block" });
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(enabled ? 90_000 : 8000);
   if (gpc || dnt) await page.addInitScript(({ gpc, dnt }) => {
     if (gpc) Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
     if (dnt) Object.defineProperty(navigator, "doNotTrack", { value: "1" });

@@ -12,7 +12,7 @@ from app.routes import visitor_activity as activity
 url = make_url(os.environ["AX_VISITOR_TEST_DATABASE_URL"])
 assert url.database == "ax_visitor_test" and str(url.query.get("host", "")).startswith("/tmp/ax-visitor-test.")
 engine = create_engine(url)
-now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+now = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
 with engine.begin() as conn:
     assert conn.scalar(text("SELECT to_regclass('ax_visitors_private.events')")) is None
     conn.execute(text("CREATE ROLE anon"))
@@ -28,7 +28,7 @@ with engine.begin() as conn:
         assert not conn.scalar(text("SELECT has_table_privilege(:role,'ax_visitors_private.events','SELECT')"), {"role": role})
     conn.execute(VisitorActivity.__table__.insert(), [
         {"occurred_at": now - timedelta(days=15), "page":"/", "referral":"other-site"},
-        *[{"occurred_at": now, "page":"/", "referral":"github.com"} for _ in range(activity.DAILY_LIMIT - 1)],
+        *[{"occurred_at": now, "page":"/", "referral":"github.com"} for _ in range(activity.PER_MINUTE - 1)],
     ])
 for bad in (
     {"page": "/help", "referral": "internal"},
@@ -47,14 +47,25 @@ def record_once(_):
 with ThreadPoolExecutor(max_workers=4) as pool:
     assert sum(pool.map(record_once, range(4))) == 1
 with Session(engine) as db:
-    assert db.scalar(select(func.count()).select_from(VisitorActivity)) == activity.DAILY_LIMIT
+    assert db.scalar(select(func.count()).select_from(VisitorActivity)) == activity.PER_MINUTE
     assert not db.scalar(select(func.count()).select_from(VisitorActivity).where(
         VisitorActivity.occurred_at < now - timedelta(days=14)))
     assert db.scalar(select(func.count()).select_from(VisitorActivity).where(VisitorActivity.page == "/demo")) == 1
+# Fill earlier minute buckets on the same UTC day, then race the final daily slot.
+with engine.begin() as conn:
+    conn.execute(VisitorActivity.__table__.insert(), [
+        {"occurred_at": now - timedelta(minutes=1 + i // activity.PER_MINUTE), "page": "/", "referral": "github.com"}
+        for i in range(activity.DAILY_LIMIT - activity.PER_MINUTE - 1)
+    ])
+now += timedelta(minutes=1)
+with ThreadPoolExecutor(max_workers=4) as pool:
+    assert sum(pool.map(record_once, range(4))) == 1
+with Session(engine) as db:
+    assert db.scalar(select(func.count()).select_from(VisitorActivity)) == activity.DAILY_LIMIT
 with engine.begin() as conn:
     conn.execute(VisitorActivity.__table__.insert(), {"occurred_at": now - timedelta(days=15), "page":"/", "referral":"other-site"})
 maintain_visitor_storage(engine, enabled=False)
 with Session(engine) as db:
     assert db.scalar(select(func.count()).select_from(VisitorActivity)) == activity.DAILY_LIMIT
 engine.dispose()
-print("PASS private schema disabled/enabled/idempotent, no anon/auth access, atomic cross-connection daily cap, expired event cleanup")
+print("PASS private schema disabled/enabled/idempotent, no anon/auth access, atomic cross-connection minute and daily caps, expired event cleanup")

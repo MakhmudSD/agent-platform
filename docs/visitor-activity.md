@@ -10,7 +10,7 @@ A future trusted coarse-country/masked-prefix extension needs a separately appro
 
 ## Abuse/storage controls
 - Strict Origin allowlist, POST JSON only, 512-byte bound even for streamed body, fixed values and fail-closed validation.
-- 20 attempts per minute per worker; PostgreSQL transaction advisory lock serializes a durable cap of 500 accepted events per UTC day across all workers/replicas. This is a shared abuse/cost ceiling, not a unique visitor count.
+- 20 attempts per minute per worker; PostgreSQL transaction advisory lock serializes a durable caps of 20 accepted events per UTC minute and 500 accepted events per UTC day across all workers/replicas. This is a shared abuse/cost ceiling, not a unique visitor count.
 - Separate `ax_visitors_private` schema, not part of the public Data API; no public/anon/authenticated schema/table/sequence privileges and no joins to account or run tables. New schema created only by normal seed when enabled; startup and accepted traffic purge entries older than 14 days, even startup after disable. No scheduled keep-awake cleanup: physical purging occurs at the next startup/ingest if inactive; admin query never returns entries outside 14 days.
 - Admin endpoint uses existing authenticated admin dependency, including demo-domain admin rejection, no-store output, last 100 events. No deletion UI, no auto-polling, no query/filters revealing private fields. Disabled and empty states are explicit.
 - DB unavailability doesn't prevent demo rendering. No retries.
@@ -20,5 +20,5 @@ Await Jan 1 CI quota verification, independent exact-commit review and release a
 
 ## Tests
 - `cd backend && python -m unittest tests.test_visitor_activity -v`
-- `cd backend && PYTHON=python bash scripts/check_visitor_storage.sh` (dedicated local Unix-socket temporary database only); private schema, privilege checks, quota race and pruning.
+- `cd backend && PYTHON=python bash scripts/check_visitor_storage.sh` (dedicated local Unix-socket temporary database only); private schema, privilege checks, minute/day quota races and pruning.
 - `cd frontend && NEXT_PUBLIC_VISITOR_ACTIVITY=false npm run build`, run app locally on port 3016, then `node tests/visitor-activity.mjs`. Repeat with frontend opt-in build and `AX_TEST_VISITOR_ENABLED=true node tests/visitor-activity.mjs` using intercepted synthetic API only. Do not use a production host or real credentials.

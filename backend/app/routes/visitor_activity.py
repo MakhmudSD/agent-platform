@@ -74,6 +74,11 @@ def record(db: Session, event: Event, now: datetime) -> bool:
     if count >= DAILY_LIMIT:
         db.commit()
         return False
+    minute_count = db.scalar(select(func.count()).select_from(VisitorActivity).where(
+        VisitorActivity.occurred_at == now))
+    if minute_count >= PER_MINUTE:
+        db.commit()
+        return False
     db.add(VisitorActivity(occurred_at=now, page=event.page, referral=event.referral))
     db.commit()
     return True
