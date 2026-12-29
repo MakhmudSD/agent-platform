@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     # credentials (e.g. https://app.example.com). Empty = no cross-origin access.
     allowed_origins: str = ""
 
+    # Separate opt-in from public UI flag; off until privacy and quota review.
+    visitor_activity_enabled: bool = False
+
     # Secure by default. Set COOKIE_SECURE=false only for local http://localhost
     # development. Frontend and backend on different domains (e.g. Vercel +
     # Render) are cross-site, so the session cookie needs SameSite=None, which

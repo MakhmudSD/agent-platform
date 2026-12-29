@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { PublicVisitorActivity } from "@/components/PublicVisitorActivity";
 
 export function PublicPage({ children }: { children: React.ReactNode }) {
   return (
@@ -15,6 +16,8 @@ export function PublicPage({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-12">{children}</main>
+      <PublicVisitorActivity />
+
     </div>
   );
 }

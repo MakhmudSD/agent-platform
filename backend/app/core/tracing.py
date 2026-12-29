@@ -55,7 +55,7 @@ def instrument_app(app) -> None:
     """Auto-instruments FastAPI: one span per HTTP request."""
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
-    FastAPIInstrumentor.instrument_app(app)
+    FastAPIInstrumentor.instrument_app(app, excluded_urls=r"/visitor-activity(?:\?|$)")
 
 
 def traced_node(name: str) -> Callable:

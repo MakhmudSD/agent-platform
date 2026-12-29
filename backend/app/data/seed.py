@@ -14,6 +14,7 @@ from app.core.security import hash_password
 from app.data.policy_docs.seed_docs import DOCS
 from app.db.models import Base, PolicyDoc, User, UserRole
 from app.db.session import SessionLocal, engine
+from app.db.visitor_activity import maintain_visitor_storage
 from app.services.embedding import embed_text
 
 # Shared password comes from DEMO_ACCOUNT_PASSWORD (never hardcoded). No demo
@@ -169,6 +170,7 @@ def main():
         conn.commit()
 
     Base.metadata.create_all(bind=engine)  # creates `users` (new table) -- fine
+    maintain_visitor_storage(engine, enabled=get_settings().visitor_activity_enabled)
     migrate_run_stopped_status()
     _migrate_userrole_enum()  # adds 'reviewer' to the userrole enum type
     _migrate_runs_user_id()  # alters `runs` (existing table) -- create_all can't do this

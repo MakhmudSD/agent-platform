@@ -1,0 +1,60 @@
+"""Run *only* in an empty disposable PostgreSQL instance via check_visitor_storage.sh."""
+import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import create_engine, select, text, func
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from app.db.visitor_activity import VisitorActivity, maintain_visitor_storage
+from app.routes import visitor_activity as activity
+
+url = make_url(os.environ["AX_VISITOR_TEST_DATABASE_URL"])
+assert url.database == "ax_visitor_test" and str(url.query.get("host", "")).startswith("/tmp/ax-visitor-test.")
+engine = create_engine(url)
+now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+with engine.begin() as conn:
+    assert conn.scalar(text("SELECT to_regclass('ax_visitors_private.events')")) is None
+    conn.execute(text("CREATE ROLE anon"))
+    conn.execute(text("CREATE ROLE authenticated"))
+maintain_visitor_storage(engine, enabled=False)
+with engine.connect() as conn:
+    assert conn.scalar(text("SELECT to_regclass('ax_visitors_private.events')")) is None
+maintain_visitor_storage(engine, enabled=True)
+maintain_visitor_storage(engine, enabled=True)
+with engine.begin() as conn:
+    for role in ("anon", "authenticated"):
+        assert not conn.scalar(text("SELECT has_schema_privilege(:role,'ax_visitors_private','USAGE')"), {"role": role})
+        assert not conn.scalar(text("SELECT has_table_privilege(:role,'ax_visitors_private.events','SELECT')"), {"role": role})
+    conn.execute(VisitorActivity.__table__.insert(), [
+        {"occurred_at": now - timedelta(days=15), "page":"/", "referral":"other-site"},
+        *[{"occurred_at": now, "page":"/", "referral":"github.com"} for _ in range(activity.DAILY_LIMIT - 1)],
+    ])
+for bad in (
+    {"page": "/help", "referral": "internal"},
+    {"page": "/", "referral": "synthetic-private-host.test"},
+):
+    try:
+        with engine.begin() as conn:
+            conn.execute(VisitorActivity.__table__.insert(), {**bad, "occurred_at": now})
+        raise AssertionError("Invalid value reached private event table")
+    except IntegrityError:
+        pass
+event = activity.Event(page="/demo", referral="internal")
+def record_once(_):
+    with Session(engine) as db:
+        return activity.record(db, event, now)
+with ThreadPoolExecutor(max_workers=4) as pool:
+    assert sum(pool.map(record_once, range(4))) == 1
+with Session(engine) as db:
+    assert db.scalar(select(func.count()).select_from(VisitorActivity)) == activity.DAILY_LIMIT
+    assert not db.scalar(select(func.count()).select_from(VisitorActivity).where(
+        VisitorActivity.occurred_at < now - timedelta(days=14)))
+    assert db.scalar(select(func.count()).select_from(VisitorActivity).where(VisitorActivity.page == "/demo")) == 1
+with engine.begin() as conn:
+    conn.execute(VisitorActivity.__table__.insert(), {"occurred_at": now - timedelta(days=15), "page":"/", "referral":"other-site"})
+maintain_visitor_storage(engine, enabled=False)
+with Session(engine) as db:
+    assert db.scalar(select(func.count()).select_from(VisitorActivity)) == activity.DAILY_LIMIT
+engine.dispose()
+print("PASS private schema disabled/enabled/idempotent, no anon/auth access, atomic cross-connection daily cap, expired event cleanup")

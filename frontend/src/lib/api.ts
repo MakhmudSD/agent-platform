@@ -46,6 +46,11 @@ export type Notification = {
   workflow_type?: string;
 };
 
+export type VisitorActivity = {
+  enabled: boolean; retention_days: number; limit: number;
+  events: { occurred_at: string; page: "/" | "/demo"; referral: string; country: null; network_prefix: null }[];
+};
+
 export type Role = "requester" | "approver" | "reviewer" | "admin";
 export type AuthUser = { id: string; email: string; name: string; role: Role };
 
@@ -239,6 +244,7 @@ export const api = {
 
   deleteUser: (id: string) => del<{ deleted: boolean }>(`/admin/users/${id}`),
 
+  getVisitorActivity: () => get<VisitorActivity>("/admin/visitor-activity"),
   getUsage: () => get<UsageReport>("/admin/usage"),
 
   listFeedback: () => get<AdminFeedback[]>("/admin/feedback"),
