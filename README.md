@@ -223,7 +223,7 @@ or startup (API). It must identify the exact artifact; missing identity is
   runs the exact non-embedding bootstrap twice in a new, socket-only database.
   It compares both dumps and asserts key foreign keys, columns, enum labels,
   and empty tables. It accepts no database URL and starts with an empty demo
-  password and API key. This checks repeatable **fresh bootstrap**, not
+  password and API key. This checks repeatable **fresh bootstrap** plus one populated synthetic legacy notification upgrade and exact restoration into a second disposable database, not
   upgrading an older populated schema or proving rollback. It is an
   operator-run rehearsal, not an extra cloud job.
 - Python requirements specify mostly minimum versions, so reinstalling the

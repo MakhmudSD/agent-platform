@@ -20,15 +20,21 @@ fi
 "$pg/initdb" --auth=trust --no-locale --encoding=UTF8 -D "$work/data" >/dev/null
 "$pg/pg_ctl" -D "$work/data" -l "$work/db.log" -o "-c listen_addresses= -k $work" -w start >/dev/null
 "$pg/createdb" -h "$work" ax_bootstrap
-for pass in first second; do
+seed() {
   # Only these synthetic settings reach the app. Disable dotenv as well.
   env -i PATH="$PATH" HOME="$work" PYTHON_DOTENV_DISABLED=1 \
     DATABASE_URL="postgresql+psycopg://localhost/ax_bootstrap?host=$work" \
     GEMINI_API_KEY="" DEMO_ACCOUNT_PASSWORD="" JWT_SECRET_KEY="local-bootstrap-fixture-only-session-key" \
     LANGCHAIN_TRACING_V2=false LANGSMITH_TRACING=false \
     "$python" -m app.data.seed --without-embeddings
-  "$pg/pg_dump" -h "$work" --no-owner --no-privileges ax_bootstrap \
-    | sed -E '/^\\(un)?restrict /d' > "$work/$pass.sql"
+}
+dump() {
+  "$pg/pg_dump" -h "$work" --no-owner --no-privileges "$1" \
+    | sed -E '/^\\(un)?restrict /d'
+}
+for pass in first second; do
+  seed
+  dump ax_bootstrap > "$work/$pass.sql"
 done
 cmp "$work/first.sql" "$work/second.sql"
 "$pg/psql" -X -v ON_ERROR_STOP=1 -h "$work" -d ax_bootstrap <<'SQL'
@@ -74,3 +80,76 @@ BEGIN
 END $$;
 SQL
 echo "PASS: identical schema/data dump after second fresh bootstrap, required metadata verified and zero fixture rows."
+
+# Model a pre-notification-migration release without loading any real backup.
+psql_fixture() { "$pg/psql" -X -v ON_ERROR_STOP=1 -h "$work" -d "$1"; }
+# Compare semantics without pg_dump's physical column ordering. A legacy
+# ALTER may append columns in a different order than CREATE TABLE.
+schema_contract() {
+  "$pg/psql" -X -At -v ON_ERROR_STOP=1 -h "$work" -d ax_bootstrap <<'SQL'
+WITH objects AS (
+  SELECT jsonb_build_array('column', c.table_name, c.column_name,
+      c.udt_schema, c.udt_name, c.is_nullable, c.column_default,
+      c.character_maximum_length, c.numeric_precision, c.numeric_scale,
+      c.datetime_precision, c.is_identity, c.is_generated)::text AS signature
+  FROM information_schema.columns c
+  JOIN information_schema.tables t USING (table_schema, table_name)
+  WHERE c.table_schema='public' AND t.table_type='BASE TABLE'
+  UNION ALL
+  SELECT jsonb_build_array('constraint', r.relname, con.contype,
+      pg_get_constraintdef(con.oid, false), con.convalidated)::text
+  FROM pg_constraint con JOIN pg_class r ON r.oid=con.conrelid
+  JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public'
+  UNION ALL
+  SELECT jsonb_build_array('index', tablename, indexdef)::text
+  FROM pg_indexes WHERE schemaname='public'
+  UNION ALL
+  SELECT jsonb_build_array('enum-label', ty.typname, e.enumlabel)::text
+  FROM pg_enum e JOIN pg_type ty ON ty.oid=e.enumtypid
+  JOIN pg_namespace n ON n.oid=ty.typnamespace WHERE n.nspname='public'
+)
+SELECT signature FROM objects ORDER BY signature COLLATE "C";
+SQL
+}
+schema_contract > "$work/fresh-contract.txt"
+psql_fixture ax_bootstrap <<'SQL'
+ALTER TABLE notifications DROP COLUMN user_id, DROP COLUMN target_role, DROP COLUMN type;
+INSERT INTO users (id, email, name, password_hash, role)
+VALUES ('10000000-0000-0000-0000-000000000001', 'fixture@example.invalid', 'Fixture only', 'not-a-credential', 'REQUESTER');
+INSERT INTO runs (id, workflow_type, status, requester_name, user_id, draft, archived)
+VALUES ('20000000-0000-0000-0000-000000000001', 'employee_request', 'FINALIZED', 'Fixture only',
+        '10000000-0000-0000-0000-000000000001', '{}', false);
+INSERT INTO notifications (id, run_id, message, read)
+SELECT ('30000000-0000-0000-0000-00000000000' || n)::uuid,
+       '20000000-0000-0000-0000-000000000001', message, false
+FROM (VALUES (1, 'Awaiting approval: fixture'), (2, 'Awaiting review: fixture'),
+             (3, 'Fixture was approved.'), (4, 'Fixture was rejected.'), (5, 'Unknown')) AS t(n, message);
+SQL
+dump ax_bootstrap > "$work/before.sql"
+seed
+dump ax_bootstrap > "$work/after.sql"
+schema_contract > "$work/legacy-contract.txt"
+diff -u "$work/fresh-contract.txt" "$work/legacy-contract.txt"
+echo "PASS: upgraded schema matches fresh semantic contract, including notification FK deletion rules."
+seed
+dump ax_bootstrap > "$work/repeat.sql"
+cmp "$work/after.sql" "$work/repeat.sql"
+psql_fixture ax_bootstrap <<'SQL'
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM notifications) <> 5
+     OR (SELECT count(*) FROM notifications WHERE
+       (message LIKE 'Awaiting approval:%' AND type='needs_approval' AND target_role='approver' AND user_id IS NULL)
+       OR (message LIKE 'Awaiting review:%' AND type='needs_review' AND target_role='reviewer' AND user_id IS NULL)
+       OR (message LIKE '%was approved.' AND type='approved' AND user_id='10000000-0000-0000-0000-000000000001')
+       OR (message LIKE '%was rejected.' AND type='rejected' AND user_id='10000000-0000-0000-0000-000000000001')
+       OR (message='Unknown' AND type IS NULL AND target_role IS NULL AND user_id IS NULL)) <> 5 THEN
+    RAISE EXCEPTION 'Unexpected synthetic legacy notification backfill';
+  END IF;
+END $$;
+SQL
+"$pg/createdb" -h "$work" ax_rollback
+psql_fixture ax_rollback < "$work/before.sql" >/dev/null
+dump ax_rollback > "$work/restored.sql"
+cmp "$work/before.sql" "$work/restored.sql"
+echo "PASS: representative legacy notification upgrade, repeatability and exact pre-upgrade snapshot restore."
