@@ -49,6 +49,8 @@ export default function VisitorActivityPage() {
             <p className="mt-1 text-2xl font-semibold">{report.events.length}{report.events.length >= report.limit ? "+" : ""}</p>
             <p className="mt-1 text-xs text-text-secondary">Latest {report.limit}, within {report.retention_days} days. Rate-limited collection; not a complete traffic count.</p>
           </div>
+          <p className="mb-4 text-sm text-text-secondary">Recorded today (UTC): {report.daily_count} / {report.daily_limit}.</p>
+          {report.daily_count >= report.daily_limit && <p role="status" className="mb-4 text-sm text-warning-strong">Daily recording limit reached. Additional events are not recorded until the next UTC day.</p>}
           {report.events.length === 0 && <p role="status" className="text-sm text-text-secondary">No recorded page events in this window.</p>}
           {report.events.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-hairline">

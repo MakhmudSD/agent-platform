@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import BigInteger, CheckConstraint, Column, DateTime, String, delete, text
 from sqlalchemy.orm import declarative_base
+from sqlalchemy.exc import SQLAlchemyError
 
 VisitorBase = declarative_base()
 RETENTION_DAYS = 14
@@ -51,3 +52,37 @@ def maintain_visitor_storage(engine, *, enabled: bool) -> None:
                 conn.execute(text(f"REVOKE ALL ON ALL SEQUENCES IN SCHEMA ax_visitors_private FROM {role}"))
         conn.execute(delete(VisitorActivity).where(
             VisitorActivity.occurred_at < datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)))
+
+
+def require_private_visitor_storage(db) -> None:
+    """Fail closed if storage creation/grants were not proven at runtime.
+
+    A seed privilege error no longer stops unrelated business initialization.
+    If an old table exists but revocation failed, do not read or write it.
+    """
+    private = db.scalar(text("""
+        SELECT EXISTS (
+            SELECT 1 FROM pg_namespace n
+            JOIN pg_class t ON t.relnamespace = n.oid AND t.relname = 'events' AND t.relkind = 'r'
+            WHERE n.nspname = 'ax_visitors_private'
+            AND NOT EXISTS (
+                SELECT 1 FROM aclexplode(n.nspacl) a WHERE a.grantee = 0
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a
+                WHERE c.relnamespace = n.oid AND a.grantee = 0
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM pg_roles r
+                WHERE r.rolname IN ('anon', 'authenticated')
+                AND (has_schema_privilege(r.oid, n.oid, 'USAGE,CREATE')
+                     OR has_table_privilege(r.oid, t.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+                     OR EXISTS (
+                         SELECT 1 FROM pg_class c WHERE c.relnamespace = n.oid AND c.relkind = 'S'
+                         AND CASE WHEN c.relkind = 'S' THEN has_sequence_privilege(r.oid, c.oid, 'USAGE,SELECT,UPDATE') ELSE false END
+                     ))
+            )
+        )
+    """))
+    if private is not True:
+        raise SQLAlchemyError("Visitor storage unavailable")

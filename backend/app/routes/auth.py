@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, is_demo_admin
 from app.core.security import SESSION_COOKIE_NAME, create_session_token, hash_password, verify_password
-from app.core.config import get_settings
+from app.core.config import get_settings, parse_allowed_origins
 from app.db.models import User, UserRole
 from app.db.session import get_db
 
@@ -90,3 +90,23 @@ def logout(response: Response):
 @router.get("/me")
 def me(user: User = Depends(get_current_user)):
     return _user_out(user)
+
+@router.get("/visitor-eligibility", status_code=204)
+def visitor_eligibility(request: Request):
+    """Auth-boundary check only: no account lookup, body, storage or telemetry.
+
+    In the opt-in public UI, exclude any session cookie (even expired or malformed)
+    before making the separate credential-free collector request. A failed probe
+    suppresses collection. Never interpret its status as an authentication result.
+    """
+    settings = get_settings()
+    origin = request.headers.get("origin")
+    allowed = (
+        (origin is None or origin in parse_allowed_origins(settings.allowed_origins))
+        and settings.visitor_activity_enabled
+        and not request.headers.get("cookie")
+        and not request.headers.get("authorization")
+        and request.headers.get("dnt") not in {"1", "yes"}
+        and request.headers.get("sec-gpc") != "1"
+    )
+    return Response(status_code=204 if allowed else 403, headers={"Cache-Control": "no-store"})

@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 const fixture = { id: "synthetic", name: "Synthetic admin", email: "synthetic@example.test", role: "admin" };
 const validEvent = { occurred_at: "2026-12-29T08:45:00Z", page: "/", referral: "github.com", country: null, network_prefix: null };
 
-async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, gpc = false, dnt = false } = {}) {
+async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, gpc = false, dnt = false, eligibility = 204 } = {}) {
   const page = await browser.newPage({ viewport, serviceWorkers: "block" });
   page.setDefaultTimeout(enabled ? 90_000 : 8000);
   if (gpc || dnt) await page.addInitScript(({ gpc, dnt }) => {
@@ -32,6 +32,7 @@ async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, 
     const requestHeaders = await route.request().allHeaders();
     captured.push({ pathname, method, requestHeaders, body: route.request().postData() });
     const answer = (status, json) => route.fulfill({ status, headers, json });
+    if (pathname === "/auth/visitor-eligibility") return route.fulfill({ status: eligibility, headers });
     if (pathname === "/visitor-activity") return route.fulfill({ status: 204, headers });
     if (pathname === "/auth/me") return role === "signed-out"
       ? answer(401, { detail: "Not authenticated" }) : answer(200, { ...fixture, role });
@@ -40,7 +41,8 @@ async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, 
       if (view === "error") return answer(503, { detail: "synthetic outage" });
       return answer(200, {
         enabled: view !== "disabled", retention_days: 14, limit: 100,
-        events: view === "event" ? [validEvent] : [],
+        daily_count: view === "full" ? 500 : view === "event" ? 1 : 0, daily_limit: 500,
+        events: view === "event" || view === "full" ? [validEvent] : [],
       });
     }
     return answer(200, []);
@@ -50,17 +52,17 @@ async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, 
 
 try {
   const { page, captured } = await setup();
-  await page.context().addCookies([{ name: "synthetic", value: "not-for-analytics", url: api }]);
   await page.goto(app + "/demo?ignored=synthetic-secret", { referer: "https://github.com/private?token=synthetic-secret" });
   await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
   if (enabled) {
     await page.getByText(/Public page activity may be counted/).waitFor();
     await page.waitForFunction(() => performance.getEntriesByType("resource").some(e => e.name.endsWith("/visitor-activity")));
-    assert.equal(captured.length, 1);
-    assert.deepEqual(JSON.parse(captured[0].body), { page: "/demo", referral: "github.com" });
-    assert.equal(captured[0].requestHeaders.cookie, undefined);
-    assert.equal(captured[0].requestHeaders.referer, undefined);
-    assert.equal(captured[0].pathname, "/visitor-activity");
+    assert.equal(captured.length, 2);
+    assert.equal(captured[0].pathname, "/auth/visitor-eligibility");
+    assert.deepEqual(JSON.parse(captured[1].body), { page: "/demo", referral: "github.com" });
+    assert.equal(captured[1].requestHeaders.cookie, undefined);
+    assert.equal(captured[1].requestHeaders.referer, undefined);
+    assert.equal(captured[1].pathname, "/visitor-activity");
   } else {
     await page.waitForTimeout(500);
     assert.deepEqual(captured, [], "public walkthrough remains API-free with tracking off");
@@ -68,10 +70,32 @@ try {
   await page.getByRole("link", { name: "Workflow guide", exact: true }).click();
   await page.waitForURL("**/help");
   await page.waitForTimeout(300);
-  assert.equal(captured.length, enabled ? 1 : 0, "untracked pages don't collect events");
+  assert.equal(captured.length, enabled ? 2 : 0, "untracked pages don't collect events");
   await page.close();
 
   if (enabled) {
+    // Router remount: the second page must be internal, not the stale external referrer.
+    const navigation = await setup();
+    await navigation.page.goto(app + "/", { referer: "https://github.com/private?token=synthetic-secret" });
+    await navigation.page.waitForFunction(() => performance.getEntriesByType("resource").filter(e => e.name.endsWith("/visitor-activity")).length === 1);
+    await navigation.page.getByRole("link", { name: "Sample walkthrough", exact: true }).click();
+    await navigation.page.waitForURL("**/demo");
+    await navigation.page.waitForFunction(() => performance.getEntriesByType("resource").filter(e => e.name.endsWith("/visitor-activity")).length === 2);
+    assert.deepEqual(navigation.captured.filter(x => x.pathname === "/visitor-activity").map(x => JSON.parse(x.body)),
+      [{ page: "/", referral: "github.com" }, { page: "/demo", referral: "internal" }]);
+    await navigation.page.close();
+    for (const status of [403, 503]) {
+      const signed = await setup({ eligibility: status });
+      await signed.page.goto(app);
+      await signed.page.waitForFunction(() => performance.getEntriesByType("resource").some(e => e.name.endsWith("/auth/visitor-eligibility")));
+      assert.equal(signed.captured.some(x => x.pathname === "/visitor-activity"), false);
+      if (status === 403) {
+        await signed.page.reload();
+        await signed.page.waitForTimeout(500);
+        assert.equal(signed.captured.length, 1, "sticky exclusion survives signout/reload");
+      }
+      await signed.page.close();
+    }
     for (const setting of [{ gpc:true }, { dnt:true }]) {
       const optedOut = await setup(setting);
       await optedOut.page.goto(app);
@@ -102,6 +126,11 @@ try {
     await admin.page.getByRole("cell", { name: "github.com" }).waitFor();
     await admin.page.getByRole("cell", { name: "Unknown" }).first().waitFor();
     assert.equal(await admin.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    admin.setView("full");
+    await admin.page.getByRole("button", { name: "Refresh activity" }).click();
+    await admin.page.getByText(/Daily recording limit reached/).waitFor();
+    await admin.page.goto(app + "/");
+    await admin.page.waitForTimeout(500);
     assert.equal(admin.captured.filter(x => x.pathname === "/visitor-activity").length, 0);
     await admin.page.close();
   }

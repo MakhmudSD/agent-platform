@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import create_engine, select, text, func
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.db.visitor_activity import VisitorActivity, maintain_visitor_storage
 from app.routes import visitor_activity as activity
 
@@ -41,6 +41,16 @@ for bad in (
     except IntegrityError:
         pass
 event = activity.Event(page="/demo", referral="internal")
+# A partially configured or accidentally exposed existing schema cannot collect.
+with engine.begin() as conn:
+    conn.execute(text("GRANT USAGE ON SCHEMA ax_visitors_private TO anon"))
+with Session(engine) as db:
+    try:
+        activity.record(db, event, now)
+        raise AssertionError("Unsafe schema was accepted")
+    except SQLAlchemyError:
+        db.rollback()
+maintain_visitor_storage(engine, enabled=True)
 def record_once(_):
     with Session(engine) as db:
         return activity.record(db, event, now)
@@ -68,4 +78,4 @@ maintain_visitor_storage(engine, enabled=False)
 with Session(engine) as db:
     assert db.scalar(select(func.count()).select_from(VisitorActivity)) == activity.DAILY_LIMIT
 engine.dispose()
-print("PASS private schema disabled/enabled/idempotent, no anon/auth access, atomic cross-connection minute and daily caps, expired event cleanup")
+print("PASS private schema disabled/enabled/idempotent, no anon/auth access, unsafe schema rejected, atomic cross-connection minute and daily caps, expired event cleanup")

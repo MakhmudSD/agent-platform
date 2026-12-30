@@ -47,7 +47,7 @@ export type Notification = {
 };
 
 export type VisitorActivity = {
-  enabled: boolean; retention_days: number; limit: number;
+  enabled: boolean; retention_days: number; limit: number; daily_count: number; daily_limit: number;
   events: { occurred_at: string; page: "/" | "/demo"; referral: string; country: null; network_prefix: null }[];
 };
 

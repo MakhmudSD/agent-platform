@@ -43,6 +43,7 @@ jobs:
             sudo apt-get update -q
             sudo apt-get install -y postgresql
           }
+          PYTHON=python bash scripts/check_visitor_storage.sh
           PYTHON=python bash scripts/record_expense.sh > "$RUNNER_TEMP/ax-recorded-replay.json"
           diff -u ../frontend/src/content/expense-demo.json "$RUNNER_TEMP/ax-recorded-replay.json"
 
@@ -77,3 +78,4 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           node tests/expense-queue.mjs
           node tests/public-walkthrough.mjs
+          AX_VISITOR_TEST_APP=http://127.0.0.1:3000 node tests/visitor-activity.mjs
