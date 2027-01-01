@@ -12,6 +12,7 @@ from app.routes.release import router as release_router
 from app.routes.runs import router as runs_router
 from app.routes.uploads import router as uploads_router
 from app.routes.ws_runs import router as ws_runs_router
+from app.routes.visitor_activity import router as visitor_activity_router
 
 app = FastAPI(title="AX Platform")
 
@@ -35,6 +36,7 @@ app.include_router(folders_router)
 app.include_router(notifications_router)
 app.include_router(ws_runs_router)
 app.include_router(uploads_router)
+app.include_router(visitor_activity_router)
 
 instrument_app(app)
 

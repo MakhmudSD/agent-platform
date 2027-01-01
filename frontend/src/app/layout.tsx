@@ -1,4 +1,5 @@
 import "./globals.css";
+import { VisitorActivityObserver } from "@/components/PublicVisitorActivity";
 
 export const metadata = {
   title: "AX Platform",
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-sans text-ink bg-app">
+        <VisitorActivityObserver />
         {children}
       </body>
     </html>

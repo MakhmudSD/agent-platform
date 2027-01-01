@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { href: "/admin/requests", label: "Requests", icon: "receipt_long" },
   { href: "/admin/expenses", label: "Expense backlog", icon: "schedule" },
   { href: "/admin/feedback", label: "Feedback", icon: "thumb_up" },
+  { href: "/admin/visitor-activity", label: "Visitor activity", icon: "visibility" },
 ];
 
 export function AdminNav() {
