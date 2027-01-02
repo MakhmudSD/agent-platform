@@ -48,9 +48,9 @@ export default function LoginPage() {
         </div>
 
         <section aria-label="Public demo" className="mb-4 rounded-xl border border-hairline bg-surface px-5 py-4">
-          <p className="text-sm text-text-secondary">See how AX routes expenses and records human decisions. No account needed.</p>
+          <p className="text-sm text-text-secondary">Inspect a shared AI workflow and its human decision boundary. No account needed.</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold">
-            <Link href="/demo" className="rounded-lg bg-accent px-3 py-2 text-white">Explore the sample walkthrough</Link>
+            <Link href="/demo" className="rounded-lg bg-accent px-3 py-2 text-white">Explore shared workflow demo</Link>
             <Link href="/help" className="text-accent-dark underline">Workflow guide</Link>
           </div>
         </section>
@@ -97,6 +97,8 @@ export default function LoginPage() {
             />
           </label>
 
+          {busy && <p role="status" className="text-xs text-text-secondary">The backend may be starting up after inactivity. Please allow up to a minute before trying again.</p>}
+
           {error && <p role="alert" className="text-xs text-warning-strong">{error}</p>}
 
           <button
@@ -104,7 +106,7 @@ export default function LoginPage() {
             disabled={busy}
             className="w-full py-2 rounded-md bg-ink text-white text-sm font-medium disabled:opacity-50"
           >
-            {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+            {busy ? (mode === "login" ? "Connecting to workspace…" : "Creating account…") : mode === "login" ? "Sign in" : "Create account"}
           </button>
         </form>
 

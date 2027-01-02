@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-14",
+  "model": "gemini-3.5-flash-lite",
+  "commit": "d740c12ac65c",
+  "caseId": "summit",
+  "message": "I need Cloud Summit in Singapore. Total USD 2400. Needed on 2027-03-17. Charge ENG-42. Business purpose: Present the platform migration roadmap.",
+  "expectedFields": {
+    "category": "Travel & Conference",
+    "amount": 2400.0,
+    "date": "2027-03-17",
+    "justification": "Present the platform migration roadmap",
+    "cost_center": "ENG-42"
+  },
+  "finalStatus": "finalized",
+  "expectedStateAndFieldsMatched": true,
+  "toolCalls": [
+    {
+      "name": "retrieve_policy",
+      "top_k": 2
+    }
+  ],
+  "generationAttempts": 7,
+  "schemaAccepted": 7,
+  "schemaObserved": 7,
+  "inputTokens": 4323,
+  "outputTokens": 636,
+  "latencyExcludingPacingMs": 7364.418041,
+  "pacingMs": 146992.175292,
+  "syntheticDecision": "approve"
+}

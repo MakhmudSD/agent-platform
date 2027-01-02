@@ -44,7 +44,7 @@ function shouldExclude() {
   catch { return true; }
 }
 function isPrivatePath(path: string) {
-  return path !== "/" && path !== "/demo" && path !== "/help" && path !== "/login";
+  return path !== "/" && path !== "/demo" && path !== "/demo/expenses" && path !== "/help" && path !== "/login";
 }
 
 function canCollect() {

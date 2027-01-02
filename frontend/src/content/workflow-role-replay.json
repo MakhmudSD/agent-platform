@@ -1,0 +1,34 @@
+{
+  "date": "2027-01-02",
+  "sourceRevision": "2c27a57382f6c7068f1c5d890f85024e75fcca15",
+  "message": "I need Cloud Summit in Singapore. Total USD 2400. Charge ENG-42. Business purpose: Present the platform migration roadmap.",
+  "followup": "Needed on 2027-03-17.",
+  "question": "Please supply the missing detail.",
+  "draft": {
+    "date": "2027-03-17",
+    "amount": 2400.0,
+    "category": "Travel & Conference",
+    "cost_center": "ENG-42",
+    "justification": "Present the platform migration roadmap"
+  },
+  "citations": [
+    {
+      "title": "Travel & Conference Expense Policy",
+      "excerpt": "Employees attending external conferences or industry events may expense registration fees, travel, and lodging up to $3,000 per event without director-level approval. Expenses between $3,000 and $7,500 require written justification tying the event to a current project or role res..."
+    },
+    {
+      "title": "Cost Center & Budget Allocation Guidelines",
+      "excerpt": "All expense requests must be tagged to an active cost center. Engineering-related purchases default to the requester's team cost center unless the purchase supports a cross-team initiative, in which case the initiative's project code should be used instead. Requests without a val..."
+    }
+  ],
+  "routing": "Standard review.",
+  "tool": "retrieve_policy",
+  "topK": 2,
+  "before": 8,
+  "after": 8,
+  "checkpoints": 12,
+  "checks": 30,
+  "liveCalls": 0,
+  "finalStatus": "finalized",
+  "approvalActor": "Budget Owner"
+}
