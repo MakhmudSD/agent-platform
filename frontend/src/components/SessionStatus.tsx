@@ -26,7 +26,7 @@ export function SessionStatus({ unavailable, redirecting, retry }: {
           </p>
         )}
         <p className="mt-4 text-sm text-text-secondary">
-          <Link href="/demo" className="font-semibold text-accent-dark underline">Explore the sample walkthrough</Link> without signing in.
+          <Link href="/demo" className="font-semibold text-accent-dark underline">Explore the shared workflow demo</Link> without signing in.
         </p>
       </div>
     </main>

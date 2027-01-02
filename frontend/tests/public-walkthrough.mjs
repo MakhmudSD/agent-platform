@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const app = "http://127.0.0.1:3000";
+const app = process.env.AX_TEST_APP_URL ?? "http://127.0.0.1:3000";
 const api = "http://localhost:8000";
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.AX_BROWSER_EXECUTABLE ? { executablePath: process.env.AX_BROWSER_EXECUTABLE, args: ["--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run", "--disable-default-apps"] } : {});
 const user = { id: "review-fixture", email: "reviewer@example.test", name: "Fixture Employee", role: "requester" };
 
 async function fixture(viewport) {
@@ -90,10 +90,26 @@ try {
     const { page, calls } = await fixture(viewport);
     await page.goto(app);
     // A real 401 takes the visitor to Login, not to the outage screen.
-    await page.getByRole("heading", { name: "Expense approvals, from request to decision" }).waitFor();
+    await page.getByRole("heading", { name: "Automate internal work. Keep people in control." }).waitFor();
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await page.waitForURL("**/login");
-    await page.getByRole("link", { name: "Explore the sample walkthrough" }).click();
+    await page.getByRole("link", { name: "Explore shared workflow demo" }).click();
+    await page.getByRole("heading", { name: "One request. One shared workflow." }).waitFor();
+    await page.getByText("Awaiting approval", {exact:true}).waitFor();
+    await page.getByText("Needed on 2027-03-17.", {exact:true}).waitFor();
+    await page.getByRole("button", { name: "See the Budget Owner view →" }).click();
+    await page.getByRole("button", { name: "Replay test approval" }).click();
+    await page.getByText("Approved · workflow finalized", {exact:true}).waitFor();
+    await page.getByRole("button", { name: /^Finance/ }).click();
+    await page.getByText("Not visible to this role", {exact:true}).waitFor();
+    await page.getByRole("button", { name: /^Admin/ }).click();
+    await page.getByText("Approved · workflow finalized", {exact:true}).waitFor();
+    assert.equal(await page.getByRole("button", {name:"Replay test approval"}).count(),0);
+    await page.getByRole("button", {name:"Replay from start"}).click();
+    await page.getByRole("button", {name:/^Budget Owner/}).click();
+    await page.getByText("Not visible to this role", {exact:true}).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.getByRole("link", {name:"See the recorded expense walkthrough"}).click();
     await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
     const standard = page.getByRole("article", { name: "Platform Engineering Conference" });
     const exception = page.getByRole("article", { name: "Distributed Systems Training" });
@@ -114,9 +130,9 @@ try {
     await recordedRevision.getByText("$3,000.01 · Policy section 2.2", { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.getByRole("link", { name: "Workflow guide", exact: true }).click();
-    await page.getByRole("heading", { name: "How expense pre-approval works" }).waitFor();
-    await page.getByRole("link", { name: "Explore the read-only walkthrough" }).click();
-    await page.waitForURL("**/demo");
+    await page.getByRole("heading", { name: "How a shared AI workflow works" }).waitFor();
+    await page.getByRole("link", { name: "Explore the recorded expense walkthrough" }).click();
+    await page.waitForURL("**/demo/expenses");
     await page.reload();
     await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
     assert.deepEqual(calls, [], "public pages must not touch the API");

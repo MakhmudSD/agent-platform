@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 const app = process.env.AX_VISITOR_TEST_APP || "http://127.0.0.1:3016";
 const api = "http://localhost:8000";
 const enabled = process.env.AX_TEST_VISITOR_ENABLED === "true";
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.AX_BROWSER_EXECUTABLE ? { executablePath: process.env.AX_BROWSER_EXECUTABLE, args: ["--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run", "--disable-default-apps"] } : {});
 const fixture = { id: "synthetic", name: "Synthetic admin", email: "synthetic@example.test", role: "admin" };
 const validEvent = { occurred_at: "2026-12-29T08:45:00Z", page: "/", referral: "github.com", country: null, network_prefix: null };
 
@@ -66,7 +66,7 @@ async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, 
 try {
   const { page, captured } = await setup();
   await page.goto(app + "/demo?ignored=synthetic-secret", { referer: "https://github.com/private?token=synthetic-secret" });
-  await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
+  await page.getByRole("heading", { name: "One request. One shared workflow." }).waitFor();
   if (enabled) {
     await page.getByText(/Public page activity may be counted/).waitFor();
     await page.waitForFunction(() => performance.getEntriesByType("resource").some(e => e.name.endsWith("/visitor-activity")));
@@ -84,6 +84,10 @@ try {
   await page.waitForURL("**/help");
   await page.waitForTimeout(300);
   assert.equal(captured.length, enabled ? 2 : 0, "untracked pages don't collect events");
+  await page.getByRole("link", { name: "Expense demo", exact: true }).click();
+  await page.waitForURL("**/demo/expenses");
+  await page.waitForTimeout(300);
+  assert.equal(captured.length, enabled ? 2 : 0, "expense preview is not tracked");
   await page.close();
 
   if (enabled) {
@@ -91,7 +95,7 @@ try {
     const navigation = await setup();
     await navigation.page.goto(app + "/", { referer: "https://github.com/private?token=synthetic-secret" });
     await navigation.page.waitForFunction(() => performance.getEntriesByType("resource").filter(e => e.name.endsWith("/visitor-activity")).length === 1);
-    await navigation.page.getByRole("link", { name: "Sample walkthrough", exact: true }).click();
+    await navigation.page.getByRole("link", { name: "AI workflow demo", exact: true }).click();
     await navigation.page.waitForURL("**/demo");
     await navigation.page.waitForFunction(() => performance.getEntriesByType("resource").filter(e => e.name.endsWith("/visitor-activity")).length === 2);
     assert.deepEqual(navigation.captured.filter(x => x.pathname === "/visitor-activity").map(x => JSON.parse(x.body)),
@@ -102,7 +106,7 @@ try {
     const waitPost = (page, count = 1) => page.waitForFunction(count => performance.getEntriesByType("resource").filter(e => e.name.endsWith("/visitor-activity")).length >= count, count);
     const github = "https://github.com/private?token=synthetic-secret";
     const toDemo = async page => {
-      await page.getByRole("link", { name: "Sample walkthrough", exact: true }).click();
+      await page.getByRole("link", { name: "AI workflow demo", exact: true }).click();
       await page.waitForURL("**/demo");
     };
     // Cold auth probe: let it time out, then a genuine navigation may preserve
@@ -153,7 +157,7 @@ try {
     await overlap.page.goto(app, { referer: github });
     await firstPost;
     await toDemo(overlap.page);
-    await overlap.page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
+    await overlap.page.getByRole("heading", { name: "One request. One shared workflow." }).waitFor();
     await overlap.page.waitForTimeout(250);
     releasePost(204);
     await waitPost(overlap.page);
@@ -224,7 +228,7 @@ try {
     for (const setting of [{ gpc:true }, { dnt:true }]) {
       const optedOut = await setup(setting);
       await optedOut.page.goto(app);
-      await optedOut.page.getByRole("heading", { name: "Expense approvals, from request to decision" }).waitFor();
+      await optedOut.page.getByRole("heading", { name: "Automate internal work. Keep people in control." }).waitFor();
       await optedOut.page.waitForTimeout(350);
       assert.deepEqual(optedOut.captured, []);
       await optedOut.page.close();

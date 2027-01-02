@@ -1,0 +1,168 @@
+"use client";
+
+import { useState } from "react";
+import evidence from "@/content/workflow-evaluation.json";
+import replay from "@/content/workflow-role-replay.json";
+
+const stages = [
+  { title: "Collect the request", subtitle: "Intake · manager", status: "Gathering", node: "intake" },
+  { title: "Check company policy", subtitle: "Policy research · retrieval", status: "Retrieving", node: "policy_research" },
+  { title: "Prepare the proposal", subtitle: "Structured fields · routing", status: "Drafting", node: "draft / escalation_routing" },
+  { title: "Wait for human decision", subtitle: "Approval summary · checkpoint", status: "Awaiting approval", node: "interrupt_for_approval" },
+  { title: "Record the outcome", subtitle: "Resume · audit", status: "Finalized", node: "apply_approval" },
+] as const;
+
+const roles = [
+  { id: "requester", label: "Employee", short: "Requester" },
+  { id: "approver", label: "Budget Owner", short: "Routed approver" },
+  { id: "reviewer", label: "Finance", short: "Unrouted reviewer" },
+  { id: "admin", label: "Admin", short: "Oversight preview" },
+] as const;
+type Role = (typeof roles)[number]["id"];
+
+const fields = [
+  ["Category", replay.draft.category],
+  ["Amount", new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(replay.draft.amount)],
+  ["Needed on", replay.draft.date],
+  ["Cost center", replay.draft.cost_center],
+  ["Business purpose", replay.draft.justification],
+];
+
+export function WorkflowReplay() {
+  const [stage, setStage] = useState(3);
+  const [role, setRole] = useState<Role>("requester");
+  const visible = role === "requester" || role === "admin" || (role === "approver" && stage >= 3);
+  const selectedRole = roles.find((r) => r.id === role)!;
+  const current = stages[stage];
+
+  return (
+    <section aria-label="Shared workflow replay" className="overflow-hidden rounded-2xl border border-control bg-surface shadow-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-ink px-4 py-4 text-white sm:px-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-white/70">
+            <span className="rounded-full bg-white/15 px-2 py-1 font-medium text-white">RECORDED TEST</span>
+            <span>Case AX-DEMO-042 · synthetic data</span>
+          </div>
+          <h2 className="mt-2 text-lg font-semibold">Cloud Summit · internal request</h2>
+        </div>
+        <button type="button" onClick={() => { setStage(0); setRole("requester"); }} className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold hover:bg-white/10">Replay from start</button>
+      </div>
+      <div className="border-b border-hairline bg-card px-4 py-3 sm:px-5">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">Preview a role</p>
+        <div role="group" aria-label="Preview a role" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {roles.map((person) => (
+            <button key={person.id} type="button" aria-pressed={role === person.id} onClick={() => setRole(person.id)}
+              className={`min-w-0 rounded-xl border px-3 py-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${role === person.id ? "border-accent bg-accent-tint text-accent-dark" : "border-hairline bg-surface hover:border-control"}`}>
+              <span className="block text-sm font-semibold">{person.label}</span>
+              <span className="block text-xs text-text-secondary">{person.short}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-text-secondary">Role switching is a demonstration only: no sign-in, private records or permission changes.</p>
+      </div>
+      <div className="grid md:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside className="border-b border-hairline bg-app p-4 md:border-b-0 md:border-r" aria-label="Workflow steps">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-secondary">Replay step {stage + 1} of {stages.length}</p>
+          <ol className="space-y-2">
+            {stages.map((item, index) => (
+              <li key={item.node}>
+                <button type="button" aria-current={stage === index ? "step" : undefined}
+                  onClick={() => setStage(index)}
+                  className={`flex w-full items-start gap-2 rounded-lg border p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${index === stage ? "border-accent bg-white" : "border-transparent hover:bg-surface"}`}>
+                  <span aria-hidden="true" className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${index < stage ? "bg-accent-tint text-accent-dark" : index === stage ? "bg-accent text-white" : "border border-control bg-surface text-text-secondary"}`}>{index < stage ? "✓" : index + 1}</span>
+                  <span className="min-w-0"><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-text-secondary">{item.subtitle}</span></span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 rounded-xl border border-hairline bg-surface p-3 text-xs text-text-secondary">
+            <p className="font-semibold text-ink">Execution boundary</p>
+            <p className="mt-1">AI gathers evidence and prepares a proposal. The authorized human's decision is required before the run can finish.</p>
+          </div>
+        </aside>
+
+        <div className="min-w-0 p-4 sm:p-5">
+          <div aria-live="polite" className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{selectedRole.label} view</p>
+              <h3 className="mt-1 text-xl font-semibold">{visible ? current.title : "No request in this role's queue"}</h3>
+            </div>
+            {visible && <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${stage === 3 ? "bg-[#FFF2D9] text-[#81521F]" : "bg-accent-tint text-accent-dark"}`}>{current.status}</span>}
+          </div>
+
+          {!visible ? (
+            <div className="rounded-xl border border-hairline bg-app p-5">
+              <p className="font-semibold">Not visible to this role</p>
+              <p className="mt-2 text-sm text-text-secondary">{role === "reviewer" ? "This example is routed to the Budget Owner, not the specialist reviewer." : "A Budget Owner only sees routed runs once submitted for a decision."}</p>
+              <button type="button" onClick={() => setRole("requester")} className="mt-4 rounded-lg border border-control bg-surface px-3 py-2 text-sm font-semibold text-accent-dark">Return to Employee preview</button>
+            </div>
+          ) : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              <div className="min-w-0">
+                <h4 className="mb-2 text-sm font-semibold">{role === "requester" ? "Conversation" : "Original request context"}</h4>
+                <div className="rounded-xl border border-hairline bg-app px-4 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Employee · recorded input</p>
+                  <p className="mt-2 text-sm leading-relaxed">{replay.message}</p>
+                </div>
+                <div className="mt-2 rounded-xl border border-hairline p-3 text-sm"><p className="text-xs font-semibold text-accent-dark">Intake agent · scripted response</p><p className="mt-1">{replay.question}</p></div>
+                {stage >= 1 && <div className="mt-2 rounded-xl border border-hairline bg-app p-3 text-sm"><p className="text-xs font-semibold text-text-secondary">Employee · follow-up</p><p className="mt-1">{replay.followup}</p></div>}
+                {stage >= 2 && (
+                  <div className="mt-3 rounded-xl border border-hairline bg-surface p-4">
+                    <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-semibold">Structured proposal</h4><span className="text-xs font-medium text-accent-dark">Recorded draft</span></div>
+                    <dl className="mt-2 space-y-2 text-sm">
+                      {fields.map(([label, value]) => <div key={label} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-text-secondary">{label}</dt><dd className="break-words font-medium">{value}</dd></div>)}
+                    </dl>
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0">
+                <h4 className="mb-2 text-sm font-semibold">Agent &amp; approval record</h4>
+                {stage === 0 ? (
+                  <div className="rounded-xl border border-hairline p-4 text-sm text-text-secondary">The intake agent extracts required details and asks for missing information before policy retrieval.</div>
+                ) : (
+                  <div className="rounded-xl border border-hairline p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-accent-dark">Recorded retrieval tool</p>
+                    <code className="mt-2 block rounded-lg bg-ink p-2 text-xs text-white break-all">{replay.tool}(top_k={replay.topK})</code>
+                    <div className="mt-3 space-y-2">{replay.citations.map((citation) => <div key={citation.title}><p className="text-xs font-semibold text-text-secondary">{citation.title}</p><blockquote className="mt-1 border-l-2 border-accent pl-2 text-xs leading-relaxed">{citation.excerpt}</blockquote></div>)}</div>
+                  </div>
+                )}
+                {stage >= 3 && (
+                  <div className="mt-3 rounded-xl border border-control bg-accent-tint p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-accent-dark">{stage === 3 ? "Human checkpoint" : "Recorded test outcome"}</p>
+                    <p className="mt-2 font-semibold">{stage === 3 ? "Routed to Budget Owner for a decision" : "Approved · workflow finalized"}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-text-secondary">{stage === 3 ? "The saved run paused at a persistent checkpoint. An independently signed-in Budget Owner saw the same draft and context." : "A separate Budget Owner test account approved the same run through the API. It finalized without further model calls. No purchase occurred."}</p>
+                    {stage === 3 && role === "approver" && <button type="button" onClick={() => setStage(4)} className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white">Replay test approval</button>}
+                    {stage === 3 && role === "requester" && <button type="button" onClick={() => setRole("approver")} className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white">See the Budget Owner view →</button>}
+                    {stage === 3 && role === "admin" && <p className="mt-3 text-xs font-medium">Public oversight view only; the real admin account has separate privileges.</p>}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          {visible && <div className="mt-4 rounded-xl border border-hairline bg-app p-3"><h4 className="text-sm font-semibold">Recorded execution history</h4><ol className="mt-2 space-y-1 text-xs text-text-secondary">
+          {["Request submitted · intake requested missing detail", "Employee clarified date · policy retrieval returned two matches", "Structured draft prepared · standard review route", "Approval requested · run paused at persisted checkpoint", "Budget Owner approved · same run finalized"].slice(0, stage + 1).map((event) => <li key={event}>✓ {event}</li>)}
+          </ol></div>}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+            <button type="button" onClick={() => setStage((value) => Math.max(0, value - 1))} disabled={stage === 0} className="rounded-lg border border-control px-3 py-2 text-sm font-semibold disabled:opacity-40">← Previous step</button>
+            <button type="button" onClick={() => setStage((value) => Math.min(stages.length - 1, value + 1))} disabled={stage === stages.length - 1} className="rounded-lg border border-control px-3 py-2 text-sm font-semibold text-accent-dark disabled:opacity-40">Reveal next step →</button>
+          </div>
+        </div>
+      </div>
+      <details className="border-t border-hairline bg-card px-4 py-4 sm:px-5">
+        <summary className="cursor-pointer text-sm font-semibold text-accent-dark">Evidence · same-run API test and separate Gemini evaluation</summary>
+        <p className="mt-3 text-sm leading-relaxed text-text-secondary">This interactive view presents a recorded January 2, 2027 test using the actual FastAPI routes, role authentication, LangGraph and disposable PostgreSQL. The model transport was scripted; no provider calls or production data. The test verified {replay.checks} HTTP checks, {replay.checkpoints} persisted checkpoints before approval, and {replay.before} scripted model calls before and {replay.after} total after approval. The public preview is read-only, and the chat text/draft/citations come from saved synthetic API responses.</p>
+        <p className="mt-3 text-sm font-semibold">Separate historical real-model evaluation · December 14, 2026</p>
+        <p className="mt-1 text-xs text-text-secondary">The original model evaluation tested the same request type, but its synthetic approval was supplied by the evaluation harness and is not the role-authentication test above. These measurements are from that separate run.</p>
+        <dl className="mt-3 grid gap-2 rounded-xl border border-hairline bg-surface p-3 text-sm sm:grid-cols-2">
+          <div><dt className="text-xs text-text-secondary">Model</dt><dd className="font-medium">{evidence.model}</dd></div>
+          <div><dt className="text-xs text-text-secondary">Recorded outcome</dt><dd className="font-medium">{evidence.finalStatus} · expected state and fields matched</dd></div>
+          <div><dt className="text-xs text-text-secondary">Structure validation</dt><dd className="font-medium">{evidence.schemaAccepted}/{evidence.schemaObserved} accepted · {evidence.generationAttempts} generations</dd></div>
+          <div><dt className="text-xs text-text-secondary">Recorded token counts</dt><dd className="font-medium">{evidence.inputTokens.toLocaleString("en-US")} input · {evidence.outputTokens.toLocaleString("en-US")} output</dd></div>
+          <div><dt className="text-xs text-text-secondary">Latency without quota pacing</dt><dd className="font-medium">{(evidence.latencyExcludingPacingMs / 1000).toFixed(2)} s · controlled test, not production</dd></div>
+          <div><dt className="text-xs text-text-secondary">Excluded quota pacing</dt><dd className="font-medium">{(evidence.pacingMs / 1000).toFixed(2)} s</dd></div>
+        </dl>
+        <p className="mt-3 text-xs text-text-secondary">No live model, backend write or new approval occurs in this preview.</p>
+      </details>
+    </section>
+  );
+}
