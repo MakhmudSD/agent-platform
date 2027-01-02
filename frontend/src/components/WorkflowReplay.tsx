@@ -31,6 +31,7 @@ const fields = [
 export function WorkflowReplay() {
   const [stage, setStage] = useState(3);
   const [role, setRole] = useState<Role>("requester");
+  const [approvalReplayed, setApprovalReplayed] = useState(false);
   const visible = role === "requester" || role === "admin" || (role === "approver" && stage >= 3);
   const selectedRole = roles.find((r) => r.id === role)!;
   const current = stages[stage];
@@ -45,7 +46,7 @@ export function WorkflowReplay() {
           </div>
           <h2 className="mt-2 text-lg font-semibold">Cloud Summit · internal request</h2>
         </div>
-        <button type="button" onClick={() => { setStage(0); setRole("requester"); }} className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold hover:bg-white/10">Replay from start</button>
+        <button type="button" onClick={() => { setStage(0); setRole("requester"); setApprovalReplayed(false); }} className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold hover:bg-white/10">Replay from start</button>
       </div>
       <div className="border-b border-hairline bg-card px-4 py-3 sm:px-5">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">Preview a role</p>
@@ -67,8 +68,8 @@ export function WorkflowReplay() {
             {stages.map((item, index) => (
               <li key={item.node}>
                 <button type="button" aria-current={stage === index ? "step" : undefined}
-                  onClick={() => setStage(index)}
-                  className={`flex w-full items-start gap-2 rounded-lg border p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${index === stage ? "border-accent bg-white" : "border-transparent hover:bg-surface"}`}>
+                  onClick={() => setStage(index)} disabled={index === 4 && !approvalReplayed}
+                  className={`flex w-full items-start gap-2 rounded-lg border p-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${index === stage ? "border-accent bg-white" : "border-transparent hover:bg-surface"}`}>
                   <span aria-hidden="true" className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${index < stage ? "bg-accent-tint text-accent-dark" : index === stage ? "bg-accent text-white" : "border border-control bg-surface text-text-secondary"}`}>{index < stage ? "✓" : index + 1}</span>
                   <span className="min-w-0"><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-text-secondary">{item.subtitle}</span></span>
                 </button>
@@ -131,7 +132,7 @@ export function WorkflowReplay() {
                     <p className="text-xs font-semibold uppercase tracking-wide text-accent-dark">{stage === 3 ? "Human checkpoint" : "Recorded test outcome"}</p>
                     <p className="mt-2 font-semibold">{stage === 3 ? "Routed to Budget Owner for a decision" : "Approved · workflow finalized"}</p>
                     <p className="mt-1 text-sm leading-relaxed text-text-secondary">{stage === 3 ? "The saved run paused at a persistent checkpoint. An independently signed-in Budget Owner saw the same draft and context." : "A separate Budget Owner test account approved the same run through the API. It finalized without further model calls. No purchase occurred."}</p>
-                    {stage === 3 && role === "approver" && <button type="button" onClick={() => setStage(4)} className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white">Replay test approval</button>}
+                    {stage === 3 && role === "approver" && <button type="button" onClick={() => { setApprovalReplayed(true); setStage(4); }} className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white">Replay test approval</button>}
                     {stage === 3 && role === "requester" && <button type="button" onClick={() => setRole("approver")} className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white">See the Budget Owner view →</button>}
                     {stage === 3 && role === "admin" && <p className="mt-3 text-xs font-medium">Public oversight view only; the real admin account has separate privileges.</p>}
                   </div>
@@ -144,7 +145,7 @@ export function WorkflowReplay() {
           </ol></div>}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
             <button type="button" onClick={() => setStage((value) => Math.max(0, value - 1))} disabled={stage === 0} className="rounded-lg border border-control px-3 py-2 text-sm font-semibold disabled:opacity-40">← Previous step</button>
-            <button type="button" onClick={() => setStage((value) => Math.min(stages.length - 1, value + 1))} disabled={stage === stages.length - 1} className="rounded-lg border border-control px-3 py-2 text-sm font-semibold text-accent-dark disabled:opacity-40">Reveal next step →</button>
+            <button type="button" onClick={() => { if (stage === 3 && !approvalReplayed) { if (role === "requester") setRole("approver"); return; } setStage((value) => Math.min(stages.length - 1, value + 1)); }} disabled={stage === stages.length - 1 || (stage === 3 && !approvalReplayed && role !== "requester")} className="rounded-lg border border-control px-3 py-2 text-sm font-semibold text-accent-dark disabled:opacity-40">{stage === 3 && !approvalReplayed ? "See Budget Owner view →" : "Reveal next step →"}</button>
           </div>
         </div>
       </div>

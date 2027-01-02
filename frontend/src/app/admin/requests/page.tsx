@@ -194,7 +194,7 @@ function RunRow(props: {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs text-text-tertiary">No applicable policy was found for this request.</p>
+                    <p className="text-xs text-text-tertiary">No explicit policy-rule evaluation recorded.</p>
                   )}
                 </div>
               </div>

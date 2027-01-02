@@ -41,7 +41,7 @@ export function RoutingVisual(props: RoutingVisualProps) {
         <span className={META}>3 steps</span>
       </div>
       <div className="flex items-start">
-        <RouteNode label="Filed by you" done />
+        <RouteNode label="Request filed" done />
         <RouteConnector done />
         <RouteNode label="Policy checked" done={policyChecked} active={!policyChecked} />
         <RouteConnector done={policyChecked} />

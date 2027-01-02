@@ -750,7 +750,7 @@ export function LegacyChatWorkspace({ standalone = false }: { standalone?: boole
                   <div className="mb-6 flex items-center gap-3 rounded-xl bg-accent-tint px-4 py-2.5">
                     <Icon name="lightbulb" size={16} filled={false} className="text-accent shrink-0" />
                     <p className="text-[13px] text-ink-2 flex-1">
-                      This conversation isn't limited to one agent -- bring in a different one whenever the request needs it.
+                      The workflow automatically selects the agent needed for the current step.
                     </p>
                     <button
                       onClick={() => {
@@ -952,7 +952,7 @@ export function LegacyChatWorkspace({ standalone = false }: { standalone?: boole
                 <div className="max-w-3xl mx-auto flex items-center gap-3 rounded-xl bg-accent-tint px-4 py-2.5">
                   <Icon name="lightbulb" size={16} filled={false} className="text-accent shrink-0" />
                   <p className="text-[13px] text-ink-2 flex-1">
-                    This conversation isn't limited to one agent -- bring in a different one whenever the request needs it.
+                    The workflow automatically selects the agent needed for the current step.
                   </p>
                   <button
                     onClick={() => {

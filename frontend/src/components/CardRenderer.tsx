@@ -38,7 +38,7 @@ export function CardRenderer(props: CardRendererProps) {
             className={card.status === "finalized" ? "text-accent" : "text-warning-strong"}
           />
           <span className="text-[14px] font-medium text-ink-2">
-            {card.status === "finalized" ? "Request approved and submitted" : "Request rejected"}
+            {card.status === "finalized" ? "Request approved and finalized" : "Request rejected"}
             {card.reason && <span className="font-normal text-text-secondary"> — {card.reason}</span>}
           </span>
         </div>
@@ -73,7 +73,7 @@ function ApprovalCard(props: ApprovalCardProps) {
         <div className="px-5 pt-[18px] pb-2.5 flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-accent animate-breathe shrink-0" />
           <span className="text-[13.5px] font-semibold text-ink">
-            Awaiting your approval
+            {onDecision ? "Awaiting your approval" : "Approval checkpoint · authorized reviewer"}
           </span>
         </div>
         <div className="px-5 pb-5 space-y-3">

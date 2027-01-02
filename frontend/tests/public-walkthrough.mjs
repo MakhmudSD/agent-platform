@@ -97,7 +97,17 @@ try {
     await page.getByRole("heading", { name: "One request. One shared workflow." }).waitFor();
     await page.getByText("Awaiting approval", {exact:true}).waitFor();
     await page.getByText("Needed on 2027-03-17.", {exact:true}).waitFor();
-    await page.getByRole("button", { name: "See the Budget Owner view →" }).click();
+    assert.equal(await page.getByRole("button", {name:/Record the outcome/}).isDisabled(),true);
+    await page.getByRole("button",{name:/^Admin/}).click();
+    assert.equal(await page.getByRole("button", {name:"See Budget Owner view →"}).isDisabled(),true);
+    assert.equal(await page.getByRole("button", {name:"Replay test approval"}).count(),0);
+    await page.getByRole("button",{name:/^Finance/}).click();
+    assert.equal(await page.getByRole("button", {name:"See Budget Owner view →"}).isDisabled(),true);
+    await page.getByRole("button",{name:/^Employee/}).click();
+    await page.getByRole("button",{name:"See Budget Owner view →"}).click();
+    assert.equal(await page.getByRole("button",{name:/^Budget Owner/}).getAttribute("aria-pressed"),"true");
+    assert.equal(await page.getByText("Approved · workflow finalized",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("button", {name:/Record the outcome/}).isDisabled(),true);
     await page.getByRole("button", { name: "Replay test approval" }).click();
     await page.getByText("Approved · workflow finalized", {exact:true}).waitFor();
     await page.getByRole("button", { name: /^Finance/ }).click();
@@ -106,6 +116,7 @@ try {
     await page.getByText("Approved · workflow finalized", {exact:true}).waitFor();
     assert.equal(await page.getByRole("button", {name:"Replay test approval"}).count(),0);
     await page.getByRole("button", {name:"Replay from start"}).click();
+    assert.equal(await page.getByRole("button", {name:/Record the outcome/}).isDisabled(),true);
     await page.getByRole("button", {name:/^Budget Owner/}).click();
     await page.getByText("Not visible to this role", {exact:true}).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
