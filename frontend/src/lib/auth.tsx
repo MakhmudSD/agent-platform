@@ -22,20 +22,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    // Allow time for a free-tier service to wake up, but never leave the shell
-    // blank indefinitely. An abort is a connection failure, not a logout.
-    const timeout = window.setTimeout(() => controller.abort(), 60_000);
-    api.me(controller.signal).then((user) => {
-      if (active) setSession({ status: "signed-in", user });
-    }).catch((error: unknown) => {
-      if (active) setSession({
-        status: error instanceof ApiError && error.status === 401 ? "signed-out" : "unavailable",
-        user: null,
+    let retryTimer: number | undefined;
+    // One total startup budget, including the single retry of the read-only
+    // session probe. Do not add background polling or retry auth writes.
+    const finish = (value: Session) => {
+      if (!active) return;
+      window.clearTimeout(timeout);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      setSession(value);
+    };
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      finish({ status: "unavailable", user: null });
+    }, 60_000);
+    function checkSession(retryAllowed: boolean) {
+      api.me(controller.signal).then((user) => {
+        if (!controller.signal.aborted) finish({ status: "signed-in", user });
+      }).catch((error: unknown) => {
+        if (!active || controller.signal.aborted) return;
+        if (error instanceof ApiError && error.status === 401) {
+          finish({ status: "signed-out", user: null });
+          return;
+        }
+        const transient = error instanceof TypeError ||
+          error instanceof ApiError && [502, 503, 504].includes(error.status);
+        if (retryAllowed && transient) {
+          retryTimer = window.setTimeout(() => checkSession(false), 5_000);
+        } else {
+          finish({ status: "unavailable", user: null });
+        }
       });
-    }).finally(() => window.clearTimeout(timeout));
+    }
+    checkSession(true);
     return () => {
       active = false;
       window.clearTimeout(timeout);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
       controller.abort();
     };
   }, [attempt]);

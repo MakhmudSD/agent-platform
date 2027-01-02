@@ -163,10 +163,11 @@ try {
   await Promise.race([pendingSession, page.waitForTimeout(5000).then(() => {
     if (!finish) throw new Error("No session request observed");
   })]);
+  sessions.push((answer) => answer(503, { detail: "Synthetic persistent outage" }));
   finish();
-  await page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor();
+  await page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor({ timeout: 12_000 });
   assert.equal(page.url(), app + "/workspace");
-  assert.deepEqual(calls, [{ method: "GET", pathname: "/auth/me" }]);
+  assert.deepEqual(calls, Array.from({ length: 2 }, () => ({ method: "GET", pathname: "/auth/me" })));
   await page.getByRole("button", { name: "Try again" }).click();
   await page.waitForURL("**/login"); // a new 401 really is signed out
   sessions.push((answer) => answer(200, user));
@@ -176,6 +177,29 @@ try {
   await page.getByRole("heading", { name: "My requests" }).waitFor();
   await page.close();
 
+  for (const [viewport, response] of [
+    [{ width: 1366, height: 768 }, 200],
+    [{ width: 390, height: 844 }, 401],
+  ]) {
+    const cold = await fixture(viewport);
+    let releaseRetry;
+    cold.sessions.push(
+      (answer) => answer(502, { detail: "Synthetic startup" }),
+      (answer) => new Promise((resolve) => { releaseRetry = () => resolve(response === 200 ? answer(200, user) : answer(401, { detail: "Not authenticated" })); }),
+    );
+    await cold.page.goto(app + "/workspace", { waitUntil: "domcontentloaded" });
+    await cold.page.getByRole("status").filter({ hasText: "Starting the workspace can take a minute" }).waitFor();
+    await cold.page.getByRole("link", { name: "Explore the shared workflow demo" }).waitFor();
+    assert.equal(await cold.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    for (let i = 0; !releaseRetry && i < 120; i++) await cold.page.waitForTimeout(100);
+    assert.ok(releaseRetry, "bounded retry was requested");
+    assert.deepEqual(cold.calls, Array.from({ length: 2 }, () => ({ method: "GET", pathname: "/auth/me" })));
+    releaseRetry();
+    if (response === 200) await cold.page.getByRole("heading", { name: "My requests" }).waitFor();
+    else await cold.page.waitForURL("**/login");
+    assert.equal(cold.calls.filter(call => call.pathname === "/auth/me").length, 2);
+    await cold.page.close();
+  }
   const deep = await fixture();
   await deep.page.goto(app + "/?expense=recorded-fixture", { waitUntil: "domcontentloaded" });
   await deep.page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/workspace?expense=recorded-fixture");
@@ -209,9 +233,8 @@ try {
     (answer) => answer(200, { ...user, role: "admin" }),
   );
   await admin.page.goto(app + "/admin");
-  await admin.page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor();
-  await admin.page.getByRole("button", { name: "Try again" }).click();
-  await admin.page.getByRole("navigation").first().waitFor({ state: "attached" });
+  await admin.page.getByRole("navigation").first().waitFor({ state: "attached", timeout: 12_000 });
+  assert.equal(admin.calls.filter((call) => call.pathname === "/auth/me").length, 2);
   assert.equal(new URL(admin.page.url()).pathname, "/admin");
   assert.equal(admin.calls.some((call) => call.pathname === "/admin/expense-backlog"), false);
   await admin.page.getByRole("link", { name: "Expense backlog" }).click();

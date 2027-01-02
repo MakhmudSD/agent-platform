@@ -22,7 +22,7 @@ export function SessionStatus({ unavailable, redirecting, retry }: {
           </>
         ) : (
           <p role="status" className="mt-2 text-sm text-text-secondary">
-            {redirecting ? "Opening AX Platform…" : "Checking your session… The workspace may take a moment to start."}
+            {redirecting ? "Opening AX Platform…" : "Checking your session… Starting the workspace can take a minute."}
           </p>
         )}
         <p className="mt-4 text-sm text-text-secondary">
