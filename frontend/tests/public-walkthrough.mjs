@@ -94,38 +94,31 @@ try {
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await page.waitForURL("**/login");
     await page.getByRole("link", { name: "Explore shared workflow demo" }).click();
-    await page.getByRole("heading", { name: "One request. One shared workflow." }).waitFor();
+    await page.getByRole("heading", { name: "AI prepares requests. People approve." }).waitFor();
     await page.getByText("Missing date", {exact:true}).waitFor();
-    assert.equal(await page.getByRole("button", {name:/Record the outcome/}).isDisabled(),true);
-    assert.equal(await page.getByRole("button", {name:/Wait for human decision/}).isDisabled(),true);
-    await page.getByRole("button",{name:"Replay saved reply →"}).click();
+    assert.equal(await page.getByRole("button",{name:"Replay test approval →"}).count(),0);
+    await page.getByRole("button",{name:"Send saved reply →"}).click();
     await page.getByRole("article",{name:"Recorded tool action"}).waitFor();
-    await page.getByRole("button",{name:"Continue to recorded proposal →"}).click();
-    await page.getByRole("button",{name:"Replay human checkpoint →"}).click();
-    await page.getByText("Awaiting approval", {exact:true}).waitFor();
-    await page.getByText("Needed on 2027-03-17.", {exact:true}).waitFor();
-    assert.equal(await page.getByRole("button", {name:/Record the outcome/}).isDisabled(),true);
-    await page.getByRole("button",{name:/^Admin/}).click();
-    assert.equal(await page.getByRole("button", {name:"See Budget Owner view →"}).count(),0);
-    assert.equal(await page.getByRole("button", {name:"Replay test approval"}).count(),0);
-    await page.getByRole("button",{name:/^Finance/}).click();
-    assert.equal(await page.getByRole("button", {name:"See Budget Owner view →"}).count(),0);
-    await page.getByRole("button",{name:/^Employee/}).click();
-    await page.getByRole("button",{name:"See Budget Owner view →"}).click();
-    assert.equal(await page.getByRole("button",{name:/^Budget Owner/}).getAttribute("aria-pressed"),"true");
+    await page.getByText("Awaiting approval",{exact:true}).waitFor();
+    await page.getByText("Needed on 2027-03-17.",{exact:true}).waitFor();
+    await page.getByText("Preview other roles",{exact:true}).click();
+    await page.getByRole("button",{name:"Admin",exact:true}).click();
+    assert.equal(await page.getByRole("button",{name:"Replay test approval →"}).count(),0);
+    await page.getByRole("button",{name:"Finance",exact:true}).click();
+    await page.getByText("Not visible to this role",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"Replay test approval →"}).count(),0);
+    await page.getByRole("button",{name:"Employee",exact:true}).click();
+    assert.equal(await page.getByRole("button",{name:"Replay test approval →"}).count(),0);
+    await page.getByRole("button",{name:"Open Budget Owner view →"}).click();
+    assert.equal(await page.getByRole("button",{name:"Budget Owner",exact:true}).getAttribute("aria-pressed"),"true");
     assert.equal(await page.getByText("Approved · workflow finalized",{exact:true}).count(),0);
-    assert.equal(await page.getByRole("button", {name:/Record the outcome/}).isDisabled(),true);
-    await page.getByRole("button", { name: "Replay test approval" }).click();
-    await page.getByText("Approved · workflow finalized", {exact:true}).waitFor();
-    await page.getByRole("button", { name: /^Finance/ }).click();
-    await page.getByText("Not visible to this role", {exact:true}).waitFor();
-    await page.getByRole("button", { name: /^Admin/ }).click();
-    await page.getByText("Approved · workflow finalized", {exact:true}).waitFor();
-    assert.equal(await page.getByRole("button", {name:"Replay test approval"}).count(),0);
-    await page.getByRole("button", {name:"Replay from start"}).click();
-    assert.equal(await page.getByRole("button", {name:/Record the outcome/}).isDisabled(),true);
-    await page.getByRole("button", {name:/^Budget Owner/}).click();
-    await page.getByText("Not visible to this role", {exact:true}).waitFor();
+    await page.getByRole("button",{name:"Replay test approval →"}).click();
+    await page.getByText("Approved · workflow finalized",{exact:true}).waitFor();
+    await page.getByText("Employee view",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Restart demo"}).click();
+    await page.getByRole("button",{name:"Budget Owner",exact:true}).click();
+    await page.getByText("Not visible to this role",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"Replay test approval →"}).count(),0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.getByRole("link", {name:"See the recorded expense walkthrough"}).click();
     await page.getByRole("heading", { name: "One cent changes the approval route" }).waitFor();
@@ -147,7 +140,7 @@ try {
     await recordedRevision.getByText("Employee: Sent to Finance", { exact: true }).waitFor();
     await recordedRevision.getByText("$3,000.01 · Policy section 2.2", { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    await page.getByRole("link", { name: "Workflow guide", exact: true }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Workflow guide", exact: true }).click();
     await page.getByRole("heading", { name: "How a shared AI workflow works" }).waitFor();
     await page.getByRole("link", { name: "Explore the recorded expense walkthrough" }).click();
     await page.waitForURL("**/demo/expenses");
@@ -170,10 +163,11 @@ try {
   await Promise.race([pendingSession, page.waitForTimeout(5000).then(() => {
     if (!finish) throw new Error("No session request observed");
   })]);
+  sessions.push((answer) => answer(503, { detail: "Synthetic persistent outage" }));
   finish();
-  await page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor();
+  await page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor({ timeout: 12_000 });
   assert.equal(page.url(), app + "/workspace");
-  assert.deepEqual(calls, [{ method: "GET", pathname: "/auth/me" }]);
+  assert.deepEqual(calls, Array.from({ length: 2 }, () => ({ method: "GET", pathname: "/auth/me" })));
   await page.getByRole("button", { name: "Try again" }).click();
   await page.waitForURL("**/login"); // a new 401 really is signed out
   sessions.push((answer) => answer(200, user));
@@ -183,6 +177,29 @@ try {
   await page.getByRole("heading", { name: "My requests" }).waitFor();
   await page.close();
 
+  for (const [viewport, response] of [
+    [{ width: 1366, height: 768 }, 200],
+    [{ width: 390, height: 844 }, 401],
+  ]) {
+    const cold = await fixture(viewport);
+    let releaseRetry;
+    cold.sessions.push(
+      (answer) => answer(502, { detail: "Synthetic startup" }),
+      (answer) => new Promise((resolve) => { releaseRetry = () => resolve(response === 200 ? answer(200, user) : answer(401, { detail: "Not authenticated" })); }),
+    );
+    await cold.page.goto(app + "/workspace", { waitUntil: "domcontentloaded" });
+    await cold.page.getByRole("status").filter({ hasText: "Starting the workspace can take a minute" }).waitFor();
+    await cold.page.getByRole("link", { name: "Explore the shared workflow demo" }).waitFor();
+    assert.equal(await cold.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    for (let i = 0; !releaseRetry && i < 120; i++) await cold.page.waitForTimeout(100);
+    assert.ok(releaseRetry, "bounded retry was requested");
+    assert.deepEqual(cold.calls, Array.from({ length: 2 }, () => ({ method: "GET", pathname: "/auth/me" })));
+    releaseRetry();
+    if (response === 200) await cold.page.getByRole("heading", { name: "My requests" }).waitFor();
+    else await cold.page.waitForURL("**/login");
+    assert.equal(cold.calls.filter(call => call.pathname === "/auth/me").length, 2);
+    await cold.page.close();
+  }
   const deep = await fixture();
   await deep.page.goto(app + "/?expense=recorded-fixture", { waitUntil: "domcontentloaded" });
   await deep.page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/workspace?expense=recorded-fixture");
@@ -216,9 +233,8 @@ try {
     (answer) => answer(200, { ...user, role: "admin" }),
   );
   await admin.page.goto(app + "/admin");
-  await admin.page.getByRole("alert").filter({ hasText: "Couldn’t connect" }).waitFor();
-  await admin.page.getByRole("button", { name: "Try again" }).click();
-  await admin.page.getByRole("navigation").first().waitFor({ state: "attached" });
+  await admin.page.getByRole("navigation").first().waitFor({ state: "attached", timeout: 12_000 });
+  assert.equal(admin.calls.filter((call) => call.pathname === "/auth/me").length, 2);
   assert.equal(new URL(admin.page.url()).pathname, "/admin");
   assert.equal(admin.calls.some((call) => call.pathname === "/admin/expense-backlog"), false);
   await admin.page.getByRole("link", { name: "Expense backlog" }).click();
