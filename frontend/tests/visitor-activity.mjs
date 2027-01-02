@@ -66,7 +66,7 @@ async function setup({ role = "admin", viewport = { width: 1280, height: 800 }, 
 try {
   const { page, captured } = await setup();
   await page.goto(app + "/demo?ignored=synthetic-secret", { referer: "https://github.com/private?token=synthetic-secret" });
-  await page.getByRole("heading", { name: "One request. One shared workflow." }).waitFor();
+  await page.getByRole("heading", { name: "AI prepares requests. People approve." }).waitFor();
   if (enabled) {
     await page.getByText(/Public page activity may be counted/).waitFor();
     await page.waitForFunction(() => performance.getEntriesByType("resource").some(e => e.name.endsWith("/visitor-activity")));
@@ -80,7 +80,7 @@ try {
     await page.waitForTimeout(500);
     assert.deepEqual(captured, [], "public walkthrough remains API-free with tracking off");
   }
-  await page.getByRole("link", { name: "Workflow guide", exact: true }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Workflow guide", exact: true }).click();
   await page.waitForURL("**/help");
   await page.waitForTimeout(300);
   assert.equal(captured.length, enabled ? 2 : 0, "untracked pages don't collect events");
@@ -157,13 +157,13 @@ try {
     await overlap.page.goto(app, { referer: github });
     await firstPost;
     await toDemo(overlap.page);
-    await overlap.page.getByRole("heading", { name: "One request. One shared workflow." }).waitFor();
+    await overlap.page.getByRole("heading", { name: "AI prepares requests. People approve." }).waitFor();
     await overlap.page.waitForTimeout(250);
     releasePost(204);
     await waitPost(overlap.page);
     await overlap.page.waitForTimeout(300);
     assert.deepEqual(entries(overlap), [{ page: "/", referral: "github.com" }], "overlapping navigation cannot duplicate initial referral");
-    await overlap.page.getByRole("link", { name: "Workflow guide", exact: true }).click();
+    await overlap.page.getByRole("navigation").getByRole("link", { name: "Workflow guide", exact: true }).click();
     await overlap.page.waitForURL("**/help");
     await toDemo(overlap.page);
     await waitPost(overlap.page, 2);
