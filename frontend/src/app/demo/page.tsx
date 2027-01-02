@@ -9,10 +9,10 @@ export default function DemoPage() {
     <PublicPage wide>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-3xl">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-accent-dark">Interactive preview · no account required</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-accent-dark">Interactive recorded replay · no account required</p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">One request. One shared workflow.</h1>
           <p className="mt-2 text-sm leading-relaxed text-text-secondary sm:text-base">
-            AI prepares the request, checks company policy and routes it to the right person. A human makes the decision, and the system keeps the context with it.
+            Follow a saved conversation: the workflow collects a missing date, retrieves company policy, then pauses until an authorized person decides. The model responses were scripted for this synthetic backend test.
           </p>
         </div>
         <Link href="/workspace?legacy=1" prefetch={false} className="rounded-lg border border-control bg-surface px-4 py-2.5 text-sm font-semibold text-accent-dark hover:bg-accent-tint">Open signed-in AI workflows →</Link>
